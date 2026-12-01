@@ -88,6 +88,9 @@ jobs:
           pnpm install --ignore-scripts
           pnpm run build
 
+      - name: Test profile source editing
+        run: pnpm test
+
   rexstan:
     name: rexstan
     runs-on: ubuntu-latest
