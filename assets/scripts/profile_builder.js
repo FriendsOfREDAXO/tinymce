@@ -3687,6 +3687,8 @@ function generateConfig($textarea, $builderBody) {
     if ($textarea[0].nextElementSibling && $textarea[0].nextElementSibling.classList.contains('CodeMirror')) {
         $textarea[0].nextElementSibling.CodeMirror.setValue(configStr);
     }
+    // Visuellen Designer (profile_designer.js) nachziehen
+    $textarea.trigger('tinymce:profile-updated');
 }
 
 /**

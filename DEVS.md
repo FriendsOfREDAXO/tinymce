@@ -118,6 +118,16 @@ Programmatische Variante ohne JSON-Datei:
 );
 ```
 
+### Visueller Profil-Designer
+
+| Datei | Aufgabe |
+| --- | --- |
+| `assets/scripts/profile_source.js` | `TinyProfileSource.parse()`, `.properties()`, `.set(text, key, code)` – ändert eine Eigenschaft im Profiltext, ohne den Rest anzufassen; gibt `null` zurück, wenn das nicht sicher geht. Tests: `pnpm test` |
+| `assets/scripts/profile_designer.js` | Oberfläche. Die Werkzeuge liest ein unsichtbarer Editor mit allen Plugins aus `editor.ui.registry`; beim Start jedes Plugins wird mitgeschrieben, welche Schaltflächen es anmeldet |
+| `assets/css/profile_designer.css` | Gestaltung, hell und dunkel |
+
+Die Vorschau läuft über `tiny_init()` mit einem temporären Eintrag in `tinyprofiles` – sie verhält sich also wie ein Editor im Backend. Werkzeuge anderer AddOns erscheinen von selbst, sobald ihr Plugin über `PluginRegistry::addPlugin()` angemeldet ist.
+
 ## `ProfileHelper`-API
 
 Klasse: `FriendsOfRedaxo\TinyMce\Utils\ProfileHelper`.

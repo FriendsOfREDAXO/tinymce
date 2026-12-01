@@ -496,9 +496,32 @@ class Assets
 
             \rex_view::setJsProperty('tinymceProfileOptions', $options);
 
+            // Visueller Designer: Texte aus tinymce_designer_*
+            $designerI18n = [];
+            foreach ([
+                'title', 'loading', 'toolbar', 'toolbar_hint', 'toolbar_locked', 'tools', 'tools_hint', 'filter', 'presets',
+                'preset_minimal', 'preset_standard', 'preset_full', 'preset_confirm', 'group', 'row', 'empty_group',
+                'move_left', 'move_right', 'remove_group', 'add_group', 'add_row', 'remove', 'used', 'unknown',
+                'plugin_missing', 'moved', 'added', 'plugins', 'plugins_hint', 'plugins_enabled', 'needed', 'settings',
+                'preview', 'preview_hint', 'preview_failed', 'write_failed', 'unreadable', 'category_edit', 'category_format',
+                'category_text', 'category_paragraph', 'category_insert', 'category_view', 'category_for', 'category_addon',
+                'category_table', 'category_other', 'tool_blocks', 'tool_styles', 'tool_stylesets', 'tool_fontfamily',
+                'tool_fontsize', 'tool_fontsizeinput', 'tool_align', 'tool_language', 'tool_quote', 'tool_forecolor', 'tool_backcolor', 'tool_lineheight', 'tool_remove', 'set_toolbar_mode', 'mode_default',
+                'mode_floating', 'mode_sliding', 'mode_wrap', 'mode_scrolling', 'set_min_height', 'set_max_height',
+                'set_menubar', 'set_statusbar', 'set_toolbar_sticky', 'set_browser_spellcheck', 'set_paste_as_text',
+                'set_object_resizing', 'set_headings', 'heading', 'paragraph', 'preformatted', 'set_table',
+                'table_cellspacing', 'table_cellpadding', 'table_borderwidth', 'table_caption', 'sample',
+            ] as $key) {
+                $designerI18n[$key] = \rex_i18n::rawMsg('tinymce_designer_' . $key);
+            }
+            \rex_view::setJsProperty('tinymceDesignerI18n', $designerI18n);
+
             rex_view::addCssFile(self::assetUrl('css/profile_builder.css'));
+            rex_view::addCssFile(self::assetUrl('css/profile_designer.css'));
             rex_view::addJsFile(self::assetUrl('scripts/profile.js'));
             rex_view::addJsFile(self::assetUrl('scripts/profile_builder.js'));
+            rex_view::addJsFile(self::assetUrl('scripts/profile_source.js'));
+            rex_view::addJsFile(self::assetUrl('scripts/profile_designer.js'));
             rex_view::addJsFile(self::assetUrl('scripts/profiles-list.js'));
             rex_view::addJsFile(self::assetUrl('vendor/alphanum/jquery.alphanum.js'));
         }
