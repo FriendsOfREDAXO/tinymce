@@ -3303,7 +3303,9 @@ function generateConfig($textarea, $builderBody) {
     if (contextToolbar) {
         configStr += `quickbars_selection_toolbar: '${contextToolbarSelection}',\n`;
         if (contextToolbarInsert) {
-            configStr += `quickbars_insert_toolbar: 'quickimage quicktable',\n`;
+            // eigene Zusammenstellung (Designer) behalten
+            const insertBar = $builderBody.find('.builder-context-toolbar-insert').data('items');
+            configStr += `quickbars_insert_toolbar: '${escapeString(typeof insertBar === 'string' && insertBar ? insertBar : 'quickimage quicktable')}',\n`;
         } else {
             configStr += `quickbars_insert_toolbar: false,\n`;
         }
@@ -3899,6 +3901,7 @@ function loadFromConfig($textarea, $builderBody) {
         setToolbarLikePills($ctxList, items);
         $builderBody.find('.builder-context-toolbar-selection').val(tokenize(cfg.quickbars_selection_toolbar).join(' '));
     }
+    $builderBody.find('.builder-context-toolbar-insert').data('items', typeof cfg.quickbars_insert_toolbar === 'string' ? cfg.quickbars_insert_toolbar : '');
     if (cfg.quickbars_insert_toolbar && cfg.quickbars_insert_toolbar !== false) {
         $builderBody.find('.builder-context-toolbar-insert').prop('checked', true).trigger('change');
     }

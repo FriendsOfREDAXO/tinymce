@@ -11,9 +11,19 @@ Version 8.20.0
   * Toolbar aus Zeilen und Gruppen mit den echten Editor-Icons – per Ziehen, Klick oder Tastatur (Alt + ←/→, Entf) zusammenstellen.
   * Werkzeugkasten als einblendbares Feld am unteren Rand, mit Bereichen und Suche. Er wird aus dem installierten Editor gelesen und ist damit immer vollständig, auch für Plugins anderer AddOns.
   * Plugins und Toolbar bleiben stimmig: Hinzugefügte Werkzeuge schalten ihr Plugin ein, ein ausgeschaltetes Plugin nimmt seine Werkzeuge aus Toolbar, Schnellleisten und Kontextmenü mit – mit „Rückgängig“. Stellt ein anderes aktives Plugin das Werkzeug bereit, bleibt es stehen.
-  * Häufige Einstellungen ohne Code: Menü- und Statusleiste, Verhalten bei Platzmangel, klebende Toolbar, Höhe, Überschriften-Ebenen, Einfügen als Text, Felder im Tabellen-Dialog (neu in TinyMCE 8.11) u. a.
+  * Alle Leisten an einer Stelle: Haupt-Toolbar, Quickbars (Textauswahl, leere Zeile, Bild), Tabellen-Leiste, Kontextmenü und das Menü „Einfügen“ – einzeln ein- und ausschaltbar, auf die Vorgabe rücksetzbar.
+  * Alle Einstellungen des Profil-Assistenten als Formular, dazu Überschriften-Ebenen, Einfügen als Text und die Felder im Tabellen-Dialog (neu in TinyMCE 8.11). Eigene Werte aus dem Code werden angezeigt, aber nicht überschrieben.
   * Vorlagen „Minimal“, „Standard“, „Umfangreich“.
 * Der Designer ändert **nur die betroffenen Eigenschaften** im Profiltext. Kommentare, Funktionen (`setup`, Callbacks) und eigene Optionen bleiben Zeichen für Zeichen erhalten; jede Änderung wird vorher geprüft. Profil-Assistent und Textfeld bleiben wie bisher und werden abgeglichen.
+
+### Fixes
+
+* **Layout-Regeln** (`for_layout_rules_*`) waren im Profil-Assistenten und in der Doku vorhanden, wurden aber nie ausgeführt. Jetzt greifen sie – beim Einfügen und beim Speichern bearbeiteter Texte; nur geöffnete Texte bleiben unverändert. Ohne Eintrag im Profil ist jede Regel aus. **Bitte prüfen:** Profile, in denen die Regeln schon standen, wenden sie ab jetzt an.
+* **`for_chars_symbols_disable_emoticons`** wirkt wieder (seit 8.7.0 ohne Funktion).
+* **`toc_depth`, `toc_header`, `toc_class`** werden von `for_toc` für neu eingefügte Verzeichnisse übernommen; vorhandene behalten ihre Einstellungen. `toc_depth` ist die letzte Ebene (3 = bis h3).
+* `contextmenu: false` bzw. leer schaltet das Kontextmenü auch dann ab, wenn Style-Sets aktiv sind.
+* „Toolbar automatisch ausblenden“ als Option `toolbar_autohide: true` statt Code in `setup`.
+* Der Profil-Assistent überschreibt eine eigene `quickbars_insert_toolbar` nicht mehr.
 
 Version 8.19.0
 --------------

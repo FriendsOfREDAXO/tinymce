@@ -124,6 +124,7 @@ Programmatische Variante ohne JSON-Datei:
 | --- | --- |
 | `assets/scripts/profile_source.js` | `TinyProfileSource.parse()`, `.properties()`, `.set(text, key, code)` – ändert eine Eigenschaft im Profiltext, ohne den Rest anzufassen; gibt `null` zurück, wenn das nicht sicher geht. Tests: `pnpm test` |
 | `assets/scripts/profile_designer.js` | Oberfläche. Die Werkzeuge liest ein unsichtbarer Editor mit allen Plugins aus `editor.ui.registry`; beim Start jedes Plugins wird mitgeschrieben, welche Schaltflächen es anmeldet |
+| `assets/scripts/profile_designer_settings.js` | Formular der Einstellungen; schreibt über `Designer.commit()`. Werte, die es nicht abbilden kann, zeigt es nur an |
 | `assets/css/profile_designer.css` | Gestaltung, hell und dunkel |
 
 Der Designer verteilt sich auf drei Reiter; der Reiter „Code“ nimmt das vorhandene Formularfeld samt Profil-Assistent auf. Welche Plugins ein Werkzeug bereitstellen, liefert `ownersOf()`; Ausnahmen stehen in `CORE_PLUGIN`, Abhängigkeiten zwischen Plugins in `REQUIRES`. `commit()` schreibt mehrere Eigenschaften ganz oder gar nicht. Die klebenden Bereiche richten sich nach `--tpd-top`, der Unterkante des REDAXO-Kopfes.
@@ -355,7 +356,7 @@ Wird nach dem Löschen eines Profils gefeuert.
 
 ## Layout Rules
 
-Layout Rules sind ein nicht-invasives Korrektursystem im `base.js`, das beim Setzen oder Einfügen von Inhalt typische Strukturprobleme glättet. Sie werden pro Profil über Optionen aktiviert.
+Layout Rules (`assets/scripts/layout_rules.js`) glätten typische Strukturprobleme beim Einfügen und beim Speichern bearbeiteter Texte. Ein nur geöffneter Text bleibt unverändert. Sie werden pro Profil über Optionen aktiviert; ohne Eintrag ist jede Regel aus.
 
 ### Regeln
 
@@ -364,14 +365,15 @@ Layout Rules sind ein nicht-invasives Korrektursystem im `base.js`, das beim Set
 | `for_layout_rules_no_images_in_headings` | Bilder (`img`/`figure`/`picture`) innerhalb `h1`–`h6` werden vor die Überschrift verschoben. |
 | `for_layout_rules_collapse_empty_paragraphs` | ≥ 2 aufeinanderfolgende leere `<p>` werden zu einem `<div>` mit der konfigurierten Clear-Klasse zusammengefasst. |
 | `for_layout_rules_convert_lines_to_hr` | Reihen aus Minuszeichen (`---`, `----`, …) in einem `<p>` werden zu `<hr>` mit konfigurierter Klasse. |
-| (implizit) | Einzelne leere `<p>` am Anfang/Ende des Dokuments werden entfernt. |
+| `for_layout_rules_clear_empty_paragraphs` | Leere `<p>` am Anfang und Ende des Dokuments werden entfernt. |
 
 ### Konfigurations-Optionen
 
 | Option | Standard |
 | --- | --- |
-| `for_layout_rules_no_images_in_headings` | `true` |
+| `for_layout_rules_no_images_in_headings` | `false` |
 | `for_layout_rules_collapse_empty_paragraphs` | `false` |
+| `for_layout_rules_clear_empty_paragraphs` | `false` |
 | `for_layout_rules_convert_lines_to_hr` | `false` |
 | `for_layout_rules_clear_element_class` | `uk-margin` |
 | `for_layout_rules_hr_class` | `uk-divider-icon` |

@@ -142,3 +142,31 @@ body.rex-theme-dark .tpd {
 .tpd-loading { padding: 20px; color: var(--tpd-muted); }
 .tpd-catalog-host { position: absolute; left: -9999px; top: 0; width: 900px; height: 200px; overflow: hidden; }
 .tpd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Leisten */
+.tpd-bars { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.tpd-bar { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border: 1px solid var(--tpd-line); border-radius: 14px; background: none; color: var(--tpd-muted); font-size: 13px; }
+.tpd-bar:hover { border-color: var(--tpd-accent); color: var(--tpd-text); }
+.tpd-bar.is-active { border-color: var(--tpd-accent); background: var(--tpd-accent-soft); color: var(--tpd-text); font-weight: 600; }
+.tpd-dot { width: 8px; height: 8px; border: 1px solid var(--tpd-muted); border-radius: 50%; }
+.tpd-bar.is-on .tpd-dot { border-color: #2e8b57; background: #2e8b57; }
+.tpd-bar-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 10px; }
+.tpd-bar-hint { color: var(--tpd-muted); font-size: 13px; }
+
+/* Einstellungen */
+.tpd-section { border-top: 1px solid var(--tpd-line); }
+.tpd-section > summary { padding: 10px 2px; font-weight: 600; cursor: pointer; }
+.tpd-section > summary:hover { color: var(--tpd-accent); }
+.tpd-section > summary .rex-icon { width: 20px; color: var(--tpd-accent); }
+.tpd-section-body { padding: 0 2px 14px; }
+.tpd-options { display: grid; gap: 4px 18px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-bottom: 10px; }
+.tpd-option .help-block { margin: 0 0 4px 20px; }
+.tpd-field.has-error .form-control { border-color: var(--tpd-danger); }
+.tpd-json { font-family: monospace; font-size: 12px; }
+.tpd-table { margin-bottom: 10px; overflow-x: auto; }
+.tpd-table .table { margin-bottom: 6px; background: none; }
+.tpd-table .table[hidden] { display: none; }
+.tpd-cell-remove { width: 34px; }
+.tpd-color { display: flex; gap: 6px; align-items: center; }
+.tpd-color input[type="color"] { flex: none; width: 32px; height: 30px; padding: 0; border: 1px solid var(--tpd-line); background: none; }
+.tpd-needs { margin: 4px 0 8px; color: var(--tpd-warn); font-size: 13px; }

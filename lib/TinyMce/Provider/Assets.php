@@ -101,6 +101,8 @@ class Assets
 
             rex_view::addJsFile(self::assetUrl('vendor/tinymce/tinymce.min.js'));
             rex_view::addJsFile(self::assetUrl('generated/profiles.js'));
+            rex_view::addCssFile(self::assetUrl('css/toolbar_autohide.css'));
+            rex_view::addJsFile(self::assetUrl('scripts/layout_rules.js'));
             rex_view::addJsFile(self::assetUrl('scripts/base.js'));
             rex_view::addJsFile(self::assetUrl('scripts/sticky_navbar_freeze.js'));
         } catch (rex_exception $e) {
@@ -340,6 +342,18 @@ class Assets
                 'autoreplace_add' => \rex_i18n::msg('tinymce_autoreplace_add'),
                 'autoreplace_examples' => \rex_i18n::msg('tinymce_autoreplace_examples'),
                 'autoreplace_hint' => \rex_i18n::rawMsg('tinymce_autoreplace_hint'),
+                'layout_rules' => \rex_i18n::msg('tinymce_layout_rules'),
+                'layout_rules_help' => \rex_i18n::msg('tinymce_layout_rules_help'),
+                'layout_no_images_in_headings' => \rex_i18n::msg('tinymce_layout_no_images_in_headings'),
+                'layout_no_images_in_headings_help' => \rex_i18n::msg('tinymce_layout_no_images_in_headings_help'),
+                'layout_collapse_empty' => \rex_i18n::msg('tinymce_layout_collapse_empty'),
+                'layout_collapse_empty_help' => \rex_i18n::msg('tinymce_layout_collapse_empty_help'),
+                'layout_delete_empty' => \rex_i18n::msg('tinymce_layout_delete_empty'),
+                'layout_delete_empty_help' => \rex_i18n::msg('tinymce_layout_delete_empty_help'),
+                'layout_lines_to_hr' => \rex_i18n::msg('tinymce_layout_lines_to_hr'),
+                'layout_lines_to_hr_help' => \rex_i18n::msg('tinymce_layout_lines_to_hr_help'),
+                'layout_clear_element' => \rex_i18n::msg('tinymce_layout_clear_element'),
+                'layout_hr_class' => \rex_i18n::msg('tinymce_layout_hr_class'),
                 'toc_depth' => \rex_i18n::msg('tinymce_toc_depth'),
                 'toc_header_tag' => \rex_i18n::msg('tinymce_toc_header_tag'),
                 'toc_class' => \rex_i18n::msg('tinymce_toc_class'),
@@ -503,16 +517,31 @@ class Assets
                 'preset_minimal', 'preset_standard', 'preset_full', 'preset_confirm', 'group', 'row', 'empty_group',
                 'move_left', 'move_right', 'remove_group', 'add_group', 'add_row', 'remove', 'used', 'unknown',
                 'plugin_missing', 'moved', 'added', 'plugins', 'plugins_hint', 'plugins_enabled', 'needed', 'settings',
-                'preview', 'preview_hint', 'preview_failed', 'write_failed', 'unreadable', 'category_edit', 'category_format',
-                'category_text', 'category_paragraph', 'category_insert', 'category_view', 'category_for', 'category_addon',
-                'category_table', 'category_other', 'tool_blocks', 'tool_styles', 'tool_stylesets', 'tool_fontfamily',
-                'tool_fontsize', 'tool_fontsizeinput', 'tool_align', 'tool_language', 'tool_quote', 'tool_forecolor', 'tool_backcolor', 'tool_lineheight', 'tool_remove', 'set_toolbar_mode', 'mode_default',
-                'mode_floating', 'mode_sliding', 'mode_wrap', 'mode_scrolling', 'set_min_height', 'set_max_height',
-                'set_menubar', 'set_statusbar', 'set_toolbar_sticky', 'set_browser_spellcheck', 'set_paste_as_text',
-                'set_object_resizing', 'set_headings', 'heading', 'paragraph', 'preformatted', 'set_table',
-                'table_cellspacing', 'table_cellpadding', 'table_borderwidth', 'table_caption', 'sample',
-                'tab_functions', 'tab_toolbar', 'tab_code', 'code_hint', 'assistant_hint', 'open_tools', 'close', 'all', 'target',
-                'no_hits', 'removed', 'filter_plugins', 'plugins_core', 'plugins_for', 'plugins_addon', 'plugin_removed', 'undo', 'undone',
+                'preview', 'preview_hint', 'preview_failed', 'write_failed', 'unreadable', 'category_edit',
+                'category_format', 'category_text', 'category_paragraph', 'category_insert', 'category_view',
+                'category_for', 'category_addon', 'category_table', 'category_other', 'tool_blocks', 'tool_styles',
+                'tool_stylesets', 'tool_fontfamily', 'tool_fontsize', 'tool_fontsizeinput', 'tool_align', 'tool_language',
+                'tool_quote', 'tool_forecolor', 'tool_backcolor', 'tool_lineheight', 'tool_remove', 'mode_default',
+                'set_statusbar', 'set_toolbar_sticky', 'set_browser_spellcheck', 'set_paste_as_text', 'set_object_resizing',
+                'set_headings', 'heading', 'paragraph', 'preformatted', 'set_table', 'table_cellspacing',
+                'table_cellpadding', 'table_borderwidth', 'table_caption', 'sample', 'tab_functions', 'tab_toolbar',
+                'tab_code', 'code_hint', 'open_tools', 'close', 'all', 'target', 'no_hits', 'removed', 'filter_plugins',
+                'plugins_core', 'plugins_for', 'plugins_addon', 'plugin_removed', 'undo', 'undone', 'custom_value',
+                'needs_plugin', 'enable', 'section_text', 'section_link', 'section_image', 'section_table', 'bar_toolbar',
+                'bar_quickbars_selection_toolbar', 'bar_quickbars_insert_toolbar', 'bar_quickbars_image_toolbar',
+                'bar_table_toolbar', 'bar_contextmenu', 'bar_menu_insert', 'barhint_toolbar',
+                'barhint_quickbars_selection_toolbar', 'barhint_quickbars_insert_toolbar',
+                'barhint_quickbars_image_toolbar', 'barhint_for_images', 'barhint_table_toolbar', 'barhint_contextmenu',
+                'barhint_menu_insert', 'bar_show', 'bar_off', 'bar_reset', 'bar_locked', 'opt_auto_hide_toolbar_help',
+                'opt_url_encoding_options', 'opt_convert_urls_help', 'opt_entity_encoding_help', 'opt_color_mapping',
+                'opt_color_cols', 'opt_color_mapping_demo', 'opt_custom_colors', 'opt_color_mapping_add',
+                'opt_color_mapping_color', 'opt_color_mapping_label', 'opt_color_help', 'opt_link_yform_section',
+                'opt_yform_title', 'opt_yform_label', 'opt_yform_table', 'opt_yform_field', 'opt_yform_url',
+                'opt_yform_add', 'opt_disable_emoticons', 'opt_imagewidth_compat_warn', 'opt_all_viewports',
+                'opt_image_confirm', 'opt_general_template', 'opt_image_widths', 'opt_image_aligns', 'opt_image_effects',
+                'opt_mediapaste', 'opt_table_tabs', 'opt_table_advtab', 'opt_table_row_advtab', 'opt_table_cell_advtab',
+                'opt_list_style_options', 'opt_list_style_options_help', 'opt_list_number_styles', 'opt_list_bullet_styles',
+                'opt_toc_settings', 'opt_toc_hint', 'opt_layout_hint',
             ] as $key) {
                 $designerI18n[$key] = \rex_i18n::rawMsg('tinymce_designer_' . $key);
             }
@@ -523,6 +552,7 @@ class Assets
             rex_view::addJsFile(self::assetUrl('scripts/profile.js'));
             rex_view::addJsFile(self::assetUrl('scripts/profile_builder.js'));
             rex_view::addJsFile(self::assetUrl('scripts/profile_source.js'));
+            rex_view::addJsFile(self::assetUrl('scripts/profile_designer_settings.js'));
             rex_view::addJsFile(self::assetUrl('scripts/profile_designer.js'));
             rex_view::addJsFile(self::assetUrl('scripts/profiles-list.js'));
             rex_view::addJsFile(self::assetUrl('vendor/alphanum/jquery.alphanum.js'));

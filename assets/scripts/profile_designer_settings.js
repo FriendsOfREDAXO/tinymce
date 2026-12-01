@@ -1,0 +1,342 @@
+/**
+ * Einstellungen des visuellen Profil-Designers: alle Optionen des Profil-Assistenten als Formular.
+ * Jede Änderung schreibt nur die betroffene Eigenschaft (Designer.commit); Werte, die das Formular nicht abbilden
+ * kann (eigene Listen, Funktionen), werden angezeigt, aber nicht überschrieben.
+ */
+(function (global) {
+    'use strict';
+
+    var LANGUAGES = [['Deutsch', 'de'], ['Englisch', 'en'], ['Französisch', 'fr'], ['Spanisch', 'es'], ['Italienisch', 'it']];
+    var COLORS = ['#1d4ed8', 'Blau', '#0f766e', 'Türkis', '#16a34a', 'Grün', '#ca8a04', 'Gold', '#dc2626', 'Rot', '#7c3aed', 'Violett'];
+    var NUMBER_STYLES = ['default', 'lower-alpha', 'lower-greek', 'lower-roman', 'upper-alpha', 'upper-roman'];
+    var BULLET_STYLES = ['default', 'disc', 'circle', 'square'];
+    var NOREFERRER = "function (attrs) {\n    if (!attrs || attrs.target !== '_blank') { return; }\n    var rel = (attrs.rel || '').toLowerCase().split(/\\s+/).filter(Boolean);\n    if (rel.indexOf('noopener') === -1) { rel.push('noopener'); }\n    if (rel.indexOf('noreferrer') === -1) { rel.push('noreferrer'); }\n    attrs.rel = rel.join(' ');\n}";
+    // vom Profil-Assistenten in setup geschrieben
+    var LEGACY_AUTOHIDE = /\s*\/\/ Auto-Hide:[\s\S]*?editor\.on\('PostRender'[\s\S]*?document\.head\.appendChild\(style\);\s*\}\);/;
+
+    function presets(list) { return list.map(function (p) { return { label: p[0], class: p[1] }; }); }
+
+    function imagePresets(template, bp) {
+        var none = ['Keine', ''], plain = ['Kein Effekt', ''], at = bp.charAt(0) === '@' ? bp : '', pre = bp && bp.charAt(0) !== '@' ? bp + '-' : '';
+        if (template === 'uikit') {
+            return [
+                presets([['Original', ''], ['Klein (150px)', 'uk-width-small' + at], ['Mittel (300px)', 'uk-width-medium' + at], ['Groß (450px)', 'uk-width-large' + at], ['XL (600px)', 'uk-width-xlarge' + at], ['1/2 (50%)', 'uk-width-1-2' + at], ['1/3 (33%)', 'uk-width-1-3' + at], ['1/4 (25%)', 'uk-width-1-4' + at], ['2/3 (66%)', 'uk-width-2-3' + at], ['3/4 (75%)', 'uk-width-3-4' + at], ['100%', 'uk-width-1-1']]),
+                presets([none, ['Links (Text umfließt)', 'uk-float-left uk-margin-right uk-margin-bottom'], ['Rechts (Text umfließt)', 'uk-float-right uk-margin-left uk-margin-bottom'], ['Zentriert', 'uk-display-block uk-margin-auto']]),
+                presets([plain, ['Schatten klein', 'uk-box-shadow-small'], ['Schatten mittel', 'uk-box-shadow-medium'], ['Schatten groß', 'uk-box-shadow-large'], ['Abgerundet', 'uk-border-rounded'], ['Rund (Kreis)', 'uk-border-circle'], ['Rahmen', 'uk-border']])
+            ];
+        }
+        if (template === 'bootstrap') {
+            return [
+                presets([['Original', ''], ['25%', 'col-' + pre + '3'], ['33%', 'col-' + pre + '4'], ['50%', 'col-' + pre + '6'], ['66%', 'col-' + pre + '8'], ['75%', 'col-' + pre + '9'], ['100%', 'col-12']]),
+                presets([none, ['Links (Text umfließt)', 'float-start me-3 mb-3'], ['Rechts (Text umfließt)', 'float-end ms-3 mb-3'], ['Zentriert', 'd-block mx-auto']]),
+                presets([plain, ['Schatten klein', 'shadow-sm'], ['Schatten', 'shadow'], ['Schatten groß', 'shadow-lg'], ['Abgerundet', 'rounded'], ['Rund (Kreis)', 'rounded-circle'], ['Rahmen', 'border']])
+            ];
+        }
+        return [
+            presets([['Original', ''], ['Klein (150px)', 'img-width-small'], ['Mittel (300px)', 'img-width-medium'], ['Groß (600px)', 'img-width-large'], ['XL (900px)', 'img-width-xlarge'], ['25%', 'img-width-25'], ['33%', 'img-width-33'], ['50%', 'img-width-50'], ['66%', 'img-width-66'], ['75%', 'img-width-75'], ['100%', 'img-width-full']]),
+            presets([none, ['Links (Text umfließt)', 'img-align-left'], ['Rechts (Text umfließt)', 'img-align-right'], ['Zentriert', 'img-align-center']]),
+            presets([plain, ['Schatten klein', 'img-shadow-small'], ['Schatten mittel', 'img-shadow-medium'], ['Schatten groß', 'img-shadow-large'], ['Abgerundet', 'img-rounded'], ['Stark abgerundet', 'img-rounded-large'], ['Rund (Kreis)', 'img-circle'], ['Rahmen', 'img-border'], ['Rahmen (dunkel)', 'img-border-dark']])
+        ];
+    }
+
+    /** @param {object} ui el, t, quote aus profile_designer.js */
+    function render(designer, ui) {
+        var el = ui.el, t = ui.t, quote = ui.quote, cfg = designer.cfg;
+        var assistant = rex.tinymceProfileI18n || {}, options = rex.tinymceProfileOptions || {};
+        // Texte des Profil-Assistenten mitbenutzen
+        var a = function (key) { return assistant[key] || t('opt_' + key); };
+        // Beschriftungen kommen teils HTML-maskiert an
+        var plain = function (label) { var box = document.createElement('textarea'); box.innerHTML = label; return box.value; };
+        var active = designer.plugins();
+        var on = function (plugin) { return active.indexOf(plugin) !== -1; };
+
+        var apply = function (key, code) { return applyAll([[key, code]]); };
+        var applyAll = function (changes) {
+            if (!designer.commit(changes)) { designer.renderSettings(); return false; }
+            cfg = designer.cfg;
+            designer.message('');
+            designer.previewLater();
+            return true;
+        };
+
+        var help = function (html) { return html ? el('p', { className: 'help-block', html: html }) : null; };
+        var field = function (label, input, hint) { return el('label', { className: 'tpd-field' }, el('span', { text: plain(label) }), input, help(hint)); };
+        var checkbox = function (label, checked, change, hint, disabled) {
+            return el('div', { className: 'tpd-option' }, el('label', { className: 'tpd-check-label' }, el('input', { type: 'checkbox', checked: checked, disabled: !!disabled, onchange: function () { change(this.checked, this); } }), ' ' + plain(label)), help(hint));
+        };
+        // fallback = Vorgabe ohne Eintrag; dann wird die Eigenschaft entfernt
+        var bool = function (key, label, fallback, hint) {
+            return checkbox(label, cfg[key] === undefined ? fallback : !!cfg[key], function (value) { apply(key, value === fallback ? null : String(value)); }, hint);
+        };
+        var text = function (key, label, hint, placeholder) {
+            return field(label, el('input', { type: 'text', className: 'form-control input-sm', placeholder: placeholder || '', value: typeof cfg[key] === 'string' ? cfg[key] : '', onchange: function () { apply(key, this.value.trim() ? quote(this.value.trim()) : null); } }), hint);
+        };
+        var number = function (key, label, max) {
+            return field(label, el('input', { type: 'number', min: '0', max: max || null, className: 'form-control input-sm', value: typeof cfg[key] === 'number' ? cfg[key] : '', onchange: function () { var n = parseInt(this.value, 10); apply(key, n > 0 ? String(n) : null); } }));
+        };
+        // Zahl = Pixel, sonst CSS-Wert
+        var size = function (key, label, units, hint, placeholder) {
+            return field(label, el('input', {
+                type: 'text', className: 'form-control input-sm', placeholder: placeholder || '', value: cfg[key] === undefined ? '' : String(cfg[key]), onchange: function () {
+                    var value = this.value.trim().toLowerCase(), valid = value === '' || value === 'auto' || /^\d+$/.test(value) || new RegExp('^\\d+(\\.\\d+)?(' + units + ')$').test(value);
+                    this.closest('.tpd-field').classList.toggle('has-error', !valid);
+                    if (valid) { apply(key, value === '' || value === 'auto' ? null : /^\d+$/.test(value) ? value : quote(value)); }
+                }
+            }), hint);
+        };
+        // values: [[Code, Beschriftung]]; '' = Vorgabe
+        var select = function (key, label, values, hint) {
+            var current = cfg[key] === undefined ? '' : typeof cfg[key] === 'string' ? quote(cfg[key]) : String(cfg[key]);
+            if (!values.some(function (v) { return v[0] === current; })) { values = values.concat([[current, typeof cfg[key] === 'object' || typeof cfg[key] === 'function' ? t('custom_value') : String(cfg[key])]]); }
+            var input = el('select', { className: 'form-control input-sm', onchange: function () { apply(key, this.value || null); } }, values.map(function (v) { return el('option', { value: v[0], text: plain(v[1]) }); }));
+            input.value = current;
+            return field(label, input, hint);
+        };
+        // Schalter für einen festen Wert; ein abweichender Wert aus dem Code bleibt unangetastet
+        var fixed = function (key, label, code, same) {
+            var isSet = cfg[key] !== undefined, own = isSet && !same(cfg[key]);
+            return checkbox(label + (own ? ' – ' + t('custom_value') : ''), isSet, function (value) { apply(key, value ? code : null); }, '', own);
+        };
+        var sameJson = function (list) { return function (value) { return JSON.stringify(value) === JSON.stringify(list); }; };
+        var fixedList = function (key, label, list) { return fixed(key, label, JSON.stringify(list), sameJson(list)); };
+
+        // Tabelle mit Zeilen; unvollständige Zeilen bleiben im Formular, werden aber noch nicht geschrieben
+        var table = function (columns, rows, save, buttons) {
+            var body = el('tbody'), host;
+            var changed = function () { save(rows.filter(function (row) { return columns.every(function (c) { return !c.required || String(row[c.key] || '').trim(); }); })); };
+            var draw = function () {
+                ui.replace(body, rows.map(function (row, i) {
+                    return el('tr', {}, columns.map(function (c) {
+                        var input;
+                        if (c.options) {
+                            input = el('select', { className: 'form-control input-sm', 'aria-label': c.label, onchange: function () { row[c.key] = this.value; changed(); } }, c.options.map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+                            input.value = row[c.key] || c.options[0][0];
+                            return el('td', {}, input);
+                        }
+                        input = el('input', { type: 'text', className: 'form-control input-sm', 'aria-label': c.label, value: row[c.key] || '', placeholder: c.placeholder || '', onchange: function () { row[c.key] = this.value; if (swatch && /^#[0-9a-f]{6}$/i.test(this.value)) { swatch.value = this.value; } changed(); } });
+                        var swatch = c.color ? el('input', { type: 'color', 'aria-label': c.label, value: /^#[0-9a-f]{6}$/i.test(row[c.key] || '') ? row[c.key] : '#999999', oninput: function () { input.value = row[c.key] = this.value; }, onchange: function () { changed(); } }) : null;
+                        return el('td', {}, swatch ? el('div', { className: 'tpd-color' }, swatch, input) : input);
+                    }), el('td', { className: 'tpd-cell-remove' }, designer.small('trash', t('remove'), function () { rows.splice(i, 1); draw(); changed(); })));
+                }));
+                host.querySelector('table').hidden = !rows.length;
+            };
+            host = el('div', { className: 'tpd-table' },
+                el('table', { className: 'table table-condensed' }, el('thead', {}, el('tr', {}, columns.map(function (c) { return el('th', { text: plain(c.label) }); }), el('th'))), body),
+                el('div', { className: 'tpd-inline' }, buttons.map(function (b) {
+                    return el('button', { type: 'button', className: 'btn btn-default btn-xs', text: plain(b[0]), onclick: function () { var added = b[1](rows); draw(); if (added) { changed(); } else { var last = body.querySelector('tr:last-child input'); if (last) { last.focus(); } } } });
+                })));
+            draw();
+            return host;
+        };
+
+        var heading = function (label, hint) { return [el('h4', { text: plain(label) }), help(hint)]; };
+        var fields = function () { return el('div', { className: 'tpd-fields' }, [].slice.call(arguments)); };
+        var checks = function () { return el('div', { className: 'tpd-options' }, [].slice.call(arguments)); };
+        var needs = function (plugin) {
+            return on(plugin) ? null : el('p', { className: 'tpd-needs' }, t('needs_plugin').replace('{0}', plugin) + ' ', el('button', { type: 'button', className: 'btn btn-link tpd-link', text: t('enable'), onclick: function () { designer.togglePlugin(plugin, true); } }));
+        };
+        var section = function (id, icon, label) {
+            var content = [].slice.call(arguments, 3);
+            return el('details', { className: 'tpd-section', open: designer.openSections[id], ontoggle: function () { designer.openSections[id] = this.open; } },
+                el('summary', {}, el('i', { className: 'rex-icon ' + icon, 'aria-hidden': 'true' }), ' ' + plain(label)),
+                el('div', { className: 'tpd-section-body' }, [].concat.apply([], content)));
+        };
+
+        // ---- Ansicht und Größe
+
+        var legacyAutohide = LEGACY_AUTOHIDE.test(designer.source());
+        var autohide = checkbox(a('auto_hide_toolbar'), legacyAutohide || cfg.toolbar_autohide === true, function (value) {
+            if (!legacyAutohide) { apply('toolbar_autohide', value ? 'true' : null); return; }
+            // alte Fassung des Assistenten steht als Code in setup
+            var source = designer.source(), list = TinyProfileSource.properties(source) || [];
+            var setup = list.filter(function (p) { return p.key === 'setup'; }).pop();
+            var code = setup ? source.slice(setup.valueStart, setup.valueEnd) : '';
+            if (LEGACY_AUTOHIDE.test(code)) { apply('setup', code.replace(LEGACY_AUTOHIDE, '')); }
+            designer.renderSettings();
+        }, a('auto_hide_toolbar_help'));
+        var view = section('view', 'fa-window-maximize', a('common_settings'),
+            fields(
+                select('toolbar_mode', a('toolbar_mode'), [['', t('mode_default')], ["'sliding'", a('toolbar_mode_sliding')], ["'floating'", a('toolbar_mode_floating')], ["'wrap'", a('toolbar_mode_wrap')], ["'scrolling'", a('toolbar_mode_scrolling')]], a('toolbar_mode_help')),
+                size('height', a('height'), 'px|pt|em|rem|cm|mm|in|pc', a('height_help'), '400'),
+                size('width', a('width'), 'px|pt|em|rem|%|vh|vw|cm|mm|in|pc', a('width_help'), 'auto'),
+                text('language', a('language'), '', 'de'),
+                select('resize', a('resize_handle'), [['', a('resize_vertical')], ['false', a('resize_off')], ["'both'", a('resize_both')]]),
+                number('min_height', a('min_height')), number('max_height', a('max_height'))),
+            checks(
+                checkbox(a('autoresize'), on('autoresize'), function (value) { designer.togglePlugin('autoresize', value); }, a('autoresize_help')),
+                bool('menubar', a('menubar'), true), bool('statusbar', t('set_statusbar'), true),
+                bool('toolbar_sticky', t('set_toolbar_sticky'), false), autohide));
+
+        // ---- Text
+
+        var formats = typeof cfg.block_formats === 'string' ? cfg.block_formats.split(';').map(function (f) { return f.trim(); }).filter(Boolean) : null;
+        var tag = function (f) { return f.split('=').pop().trim(); };
+        var tags = formats ? formats.map(tag) : ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre'];
+        var headings = el('div', { className: 'tpd-inline' }, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map(function (h) {
+            return checkbox(h.toUpperCase(), tags.indexOf(h) !== -1, function (value) {
+                var list = formats ? formats.slice() : tags.map(function (x) { return (x === 'p' ? t('paragraph') : x === 'pre' ? t('preformatted') : t('heading') + ' ' + x[1]) + '=' + x; });
+                list = list.filter(function (f) { return tag(f) !== h; });
+                if (value) {
+                    // nach der nächstkleineren Ebene einsortieren
+                    var at = list.findIndex(function (f) { var x = tag(f); return /^h[1-6]$/.test(x) ? x > h : x !== 'p'; });
+                    list.splice(at === -1 ? list.length : at, 0, t('heading') + ' ' + h[1] + '=' + h);
+                }
+                apply('block_formats', quote(list.join('; ')));
+                designer.renderSettings();
+            });
+        }));
+        var langs = Array.isArray(cfg.content_langs) ? cfg.content_langs.map(function (l) { return Object.assign({}, l); }) : [];
+        var rules = cfg.for_chars_symbols_autoreplace_rules, ownRules = Array.isArray(rules) && rules.some(function (r) { return !r || Object.keys(r).some(function (k) { return typeof r[k] !== 'string'; }); });
+        var ruleRows = Array.isArray(rules) && !ownRules ? rules.map(function (r) {
+            if (Array.isArray(r)) { return { type: 'text', from: r[0], to: r[1] }; }
+            return { type: r.re !== undefined ? 'regex' : 'text', from: r.re !== undefined ? r.re : r.from, to: r.to, source: r };
+        }) : [];
+        var textSection = section('text', 'fa-paragraph', t('section_text'),
+            checks(bool('paste_as_text', t('set_paste_as_text'), false), bool('browser_spellcheck', t('set_browser_spellcheck'), false),
+                fixedList('codesample_languages', a('default_codesample_languages'), [['HTML/XML', 'markup'], ['JavaScript', 'javascript'], ['CSS', 'css'], ['PHP', 'php'], ['Ruby', 'ruby'], ['Python', 'python'], ['Java', 'java'], ['C', 'c'], ['C#', 'csharp'], ['C++', 'cpp']].map(function (l) { return { text: l[0], value: l[1] }; }))),
+            heading(t('set_headings')), headings,
+            heading(a('content_langs'), a('content_langs_help')),
+            table([{ key: 'title', label: a('content_langs_title'), required: true, placeholder: 'Deutsch' }, { key: 'code', label: a('content_langs_code'), required: true, placeholder: 'de' }, { key: 'customCode', label: a('content_langs_customcode') }], langs, function (list) {
+                apply('content_langs', list.length ? JSON.stringify(list.map(function (l) { var copy = Object.assign({}, l); if (!copy.customCode) { delete copy.customCode; } return copy; })) : null);
+            }, [[a('content_langs_add'), function (list) { list.push({}); }], [a('content_langs_presets'), function (list) {
+                LANGUAGES.forEach(function (l) { if (!list.some(function (x) { return x.code === l[1]; })) { list.push({ title: l[0], code: l[1] }); } });
+                return true;
+            }]]),
+            heading(a('autoreplace'), a('autoreplace_help')), needs('for_chars_symbols'),
+            checks(bool('for_chars_symbols_autoreplace', a('autoreplace_enabled'), false), bool('for_chars_symbols_autoreplace_defaults', a('autoreplace_defaults'), true), bool('for_chars_symbols_disable_emoticons', a('disable_emoticons'), false)),
+            ownRules ? el('p', { className: 'help-block', text: t('custom_value') }) : table([{ key: 'type', label: a('autoreplace_type'), options: [['text', 'Text'], ['regex', 'Regex']] }, { key: 'from', label: a('autoreplace_from'), required: true }, { key: 'to', label: a('autoreplace_to') }], ruleRows, function (list) {
+                apply('for_chars_symbols_autoreplace_rules', list.length ? JSON.stringify(list.map(function (r) {
+                    var rule = Object.assign({}, r.source);
+                    delete rule.re; delete rule.from;
+                    rule[r.type === 'regex' ? 're' : 'from'] = r.from;
+                    rule.to = r.to || '';
+                    return rule;
+                })) : null);
+            }, [[a('autoreplace_add'), function (list) { list.push({ type: 'text' }); }], [a('autoreplace_examples'), function (list) {
+                list.push({ type: 'text', from: '-->', to: '→' }, { type: 'text', from: '<--', to: '←' }, { type: 'regex', from: '\\(kw(\\d{1,2})\\)', to: 'KW $1' });
+                return true;
+            }]]),
+            help(a('autoreplace_hint')));
+
+        // ---- Links und URLs
+
+        var yform = cfg.link_yform_tables && typeof cfg.link_yform_tables === 'object' ? cfg.link_yform_tables : {};
+        var yformRows = Array.isArray(yform.items) ? yform.items.map(function (i) { return Object.assign({}, i); }) : [];
+        var yformTitle = yform.title || 'YForm';
+        var saveYform = function (list) {
+            apply('link_yform_tables', list.length ? JSON.stringify(Object.assign({}, yform, { title: yformTitle, items: list.map(function (i) { var copy = Object.assign({}, i); if (!copy.url) { delete copy.url; } return copy; }) }), null, 1) : null);
+        };
+        var complete = function () { return yformRows.filter(function (i) { return i.table && i.field; }); };
+        var linkSection = section('link', 'fa-link', t('section_link'),
+            checks(
+                fixedList('link_target_list', a('link_target_list_label'), [{ title: '— ' + plain(a('link_target_none')), value: '' }, { title: plain(a('link_target_blank')), value: '_blank' }]),
+                fixedList('link_rel_list', a('default_rellist'), [{ title: a('none'), value: '' }, { title: 'Nofollow', value: 'nofollow' }]),
+                fixed('link_attributes_postprocess', a('link_noreferrer_label'), NOREFERRER, function (value) { return typeof value === 'function' && String(value).replace(/\s+/g, '') === NOREFERRER.replace(/\s+/g, ''); }),
+                fixed('link_default_protocol', a('link_default_https_label'), "'https'", function (value) { return value === 'https'; })),
+            heading(a('url_encoding_options')),
+            checks(bool('relative_urls', a('relative_urls'), true), bool('remove_script_host', a('remove_script_host'), true), bool('convert_urls', a('convert_urls'), true, a('convert_urls_help'))),
+            fields(text('document_base_url', a('document_base_url'), '', '/'),
+                select('entity_encoding', a('entity_encoding'), [['', t('mode_default')], ["'raw'", 'raw'], ["'named'", 'named'], ["'numeric'", 'numeric']], a('entity_encoding_help'))),
+            heading(a('link_yform_section')), needs('link_yform'),
+            fields(field(t('opt_yform_title'), el('input', { type: 'text', className: 'form-control input-sm', value: yformTitle, onchange: function () { yformTitle = this.value.trim() || 'YForm'; if (complete().length) { saveYform(complete()); } } }))),
+            table([{ key: 'title', label: t('opt_yform_label') }, { key: 'table', label: t('opt_yform_table'), required: true, placeholder: 'rex_…' }, { key: 'field', label: t('opt_yform_field'), required: true, placeholder: 'name' }, { key: 'url', label: t('opt_yform_url') }], yformRows, saveYform, [[t('opt_yform_add'), function (list) { list.push({}); }]]),
+            help(a('link_schema_help')));
+
+        // ---- Farben
+
+        var flat = Array.isArray(cfg.color_map_raw) ? cfg.color_map_raw : [], colors = [];
+        for (var i = 0; i + 1 < flat.length; i += 2) { colors.push({ color: String(flat[i]), label: String(flat[i + 1]) }); }
+        var colorSection = section('color', 'fa-eyedropper', a('color_mapping'),
+            checks(bool('custom_colors', a('custom_colors'), true)), fields(number('color_cols', a('color_cols'), 20)),
+            help(t('opt_color_help')),
+            table([{ key: 'color', label: a('color_mapping_color'), required: true, color: true, placeholder: '#1d4ed8' }, { key: 'label', label: a('color_mapping_label'), required: true }], colors, function (list) {
+                apply('color_map_raw', list.length ? JSON.stringify([].concat.apply([], list.map(function (c) { return [/^[0-9a-f]{3,8}$/i.test(c.color) ? '#' + c.color : c.color, c.label]; }))) : null);
+            }, [[a('color_mapping_add'), function (list) { list.push({}); }], [a('color_mapping_demo'), function (list) {
+                for (var k = 0; k < COLORS.length; k += 2) { list.push({ color: COLORS[k], label: COLORS[k + 1] }); }
+                return true;
+            }]]));
+
+        // ---- Bilder
+
+        var json = function (key, label) {
+            return field(label, el('textarea', {
+                className: 'form-control input-sm tpd-json', rows: '5', spellcheck: 'false', placeholder: '[{"label": "…", "class": "…"}]', value: Array.isArray(cfg[key]) ? JSON.stringify(cfg[key], null, 1) : '', onchange: function () {
+                    var value = this.value.trim(), parsed = null, valid = true;
+                    try { parsed = value ? JSON.parse(value) : null; valid = parsed === null || Array.isArray(parsed); } catch (e) { valid = false; }
+                    this.closest('.tpd-field').classList.toggle('has-error', !valid);
+                    if (valid) { apply(key, parsed ? JSON.stringify(parsed) : null); }
+                }
+            }));
+        };
+        var breakpoint = el('select', { className: 'form-control input-sm' }, [['', t('opt_all_viewports')], ['@s', 'UIkit @s (≥640px)'], ['@m', 'UIkit @m (≥960px)'], ['@l', 'UIkit @l (≥1200px)'], ['sm', 'Bootstrap sm (≥576px)'], ['md', 'Bootstrap md (≥768px)'], ['lg', 'Bootstrap lg (≥992px)']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+        breakpoint.value = designer.imageBreakpoint || '';
+        breakpoint.addEventListener('change', function () { designer.imageBreakpoint = this.value; });
+        var template = el('select', {
+            className: 'form-control input-sm', onchange: function () {
+                var keys = ['imagewidth_presets', 'imagealign_presets', 'imageeffect_presets'];
+                var overwrite = keys.some(function (k) { return cfg[k] !== undefined; });
+                if (!this.value || (overwrite && !window.confirm(t('opt_image_confirm')))) { this.value = ''; return; }
+                var sets = imagePresets(this.value, breakpoint.value), changes = keys.map(function (k, n) { return [k, JSON.stringify(sets[n])]; });
+                changes.push(['object_resizing', 'false']);
+                if (cfg.extended_valid_elements === undefined) { changes.push(['extended_valid_elements', quote('figure[class|style|contenteditable],figcaption[contenteditable]')]); }
+                if (!on('for_images')) { changes.push(['plugins', quote(active.concat('for_images').join(' '))]); }
+                if (applyAll(changes)) { designer.render(); designer.renderSettings(); }
+            }
+        }, [['', '–'], ['uikit', 'UIkit 3'], ['bootstrap', 'Bootstrap 5'], ['general', t('opt_general_template')]].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+        var categories = [['', a('mediapaste_profile_paste_inherit_global')]].concat((options.media_categories || []).map(function (c) { return [String(c.id), new Array((c.depth || 0) + 1).join('– ') + c.name]; }));
+        var imageSection = section('image', 'fa-image', t('section_image'),
+            checks(bool('object_resizing', t('set_object_resizing'), true), bool('image_caption', a('image_caption'), false), bool('image_uploadtab', a('image_uploadtab'), true)),
+            fields(text('tinymce_media_type', a('media_manager_type'), '', 'tiny')),
+            heading(a('imagewidth'), a('imagewidth_help')), needs('for_images'),
+            fields(field(a('imagewidth_breakpoint'), breakpoint), field(a('imagewidth_template'), template)),
+            fields(json('imagewidth_presets', t('opt_image_widths')), json('imagealign_presets', t('opt_image_aligns')), json('imageeffect_presets', t('opt_image_effects'))),
+            checks(bool('image_compat_warn', a('imagewidth_compat_warn'), false)),
+            heading(t('opt_mediapaste')), needs('mediapaste'),
+            fields(select('mediapaste_default_category', a('mediapaste_profile_category_override'), categories),
+                select('mediapaste_allow_image_paste', a('mediapaste_profile_paste_override'), [['', a('mediapaste_profile_paste_inherit_global')], ['true', a('mediapaste_profile_paste_allow')], ['false', a('mediapaste_profile_paste_block')]])));
+
+        // ---- Tabellen: table_appearance_options als Objekt (TinyMCE 8.11)
+
+        var parts = ['cellspacing', 'cellpadding', 'borderwidth', 'caption'], raw = cfg.table_appearance_options, shown = {};
+        parts.forEach(function (f) { shown[f] = raw === undefined || raw === true ? true : raw && typeof raw === 'object' ? raw[f] !== false : false; });
+        var tableSection = section('table', 'fa-table', t('section_table'), needs('table'),
+            heading(t('set_table')), el('div', { className: 'tpd-inline' }, parts.map(function (f) {
+                return checkbox(t('table_' + f), shown[f], function (value) {
+                    shown[f] = value;
+                    var off = parts.filter(function (x) { return !shown[x]; });
+                    apply('table_appearance_options', !off.length ? null : off.length === parts.length ? 'false' : '{ ' + off.map(function (x) { return x + ': false'; }).join(', ') + ' }');
+                });
+            })),
+            heading(t('opt_table_tabs')), el('div', { className: 'tpd-inline' }, bool('table_advtab', a('table_advtab'), true), bool('table_row_advtab', a('table_row_advtab'), true), bool('table_cell_advtab', a('table_cell_advtab'), true)));
+
+        // ---- Listen
+
+        var styles = function (key, label, known) {
+            var value = cfg[key], current = value === undefined ? known.slice() : (Array.isArray(value) ? value : String(value).split(',')).map(function (s) { return String(s).trim(); }).filter(Boolean);
+            return [el('h4', { text: label }), el('div', { className: 'tpd-inline' }, known.concat(current.filter(function (s) { return known.indexOf(s) === -1; })).map(function (s) {
+                return checkbox(s, current.indexOf(s) !== -1, function (checked) {
+                    current = checked ? known.concat(current).filter(function (x, n, all) { return all.indexOf(x) === n && (x === s || current.indexOf(x) !== -1); }) : current.filter(function (x) { return x !== s; });
+                    apply(key, current.join() === known.join() ? null : quote(current.join(',')));
+                });
+            }))];
+        };
+        var listSection = section('list', 'fa-list-ol', a('list_style_options'), needs('advlist'), help(a('list_style_options_help')),
+            styles('advlist_bullet_styles', a('list_bullet_styles'), BULLET_STYLES), styles('advlist_number_styles', a('list_number_styles'), NUMBER_STYLES));
+
+        // ---- Layout-Regeln und Inhaltsverzeichnis
+
+        var layoutSection = section('layout', 'fa-sitemap', a('layout_rules'), help(a('layout_rules_help') + ' ' + t('opt_layout_hint')),
+            checks(
+                bool('for_layout_rules_no_images_in_headings', a('layout_no_images_in_headings'), false, a('layout_no_images_in_headings_help')),
+                bool('for_layout_rules_collapse_empty_paragraphs', a('layout_collapse_empty'), false, a('layout_collapse_empty_help')),
+                bool('for_layout_rules_clear_empty_paragraphs', a('layout_delete_empty'), false, a('layout_delete_empty_help')),
+                bool('for_layout_rules_convert_lines_to_hr', a('layout_lines_to_hr'), false, a('layout_lines_to_hr_help'))),
+            fields(text('for_layout_rules_clear_element_class', a('layout_clear_element'), '', 'uk-margin'), text('for_layout_rules_hr_class', a('layout_hr_class'), '', 'uk-divider-icon')));
+        var tocSection = section('toc', 'fa-list-alt', a('toc_settings'), needs('for_toc'), help(t('opt_toc_hint')),
+            fields(number('toc_depth', a('toc_depth'), 6), select('toc_header', a('toc_header_tag'), [['', 'p']].concat(['div', 'strong', 'h2', 'h3', 'h4', 'h5', 'h6'].map(function (x) { return [quote(x), x]; }))), text('toc_class', a('toc_class'))));
+
+        return [view, textSection, linkSection, colorSection, imageSection, tableSection, listSection, tocSection, layoutSection];
+    }
+
+    global.TinyProfileSettings = { render: render };
+})(window);
