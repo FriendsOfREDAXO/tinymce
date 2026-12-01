@@ -1,0 +1,16 @@
+{
+  "name": "for_linkoptions",
+  "version": "1.0.0",
+  "description": "TinyMCE plugin for_linkoptions: toggles for link attributes (button, download, …)",
+  "private": true,
+  "scripts": {
+    "build": "node build.js && pnpm build-copy",
+    "build-copy": "mkdir -p ../../assets/scripts/tinymce/plugins/ && cp -r dist/for_linkoptions/ ../../assets/scripts/tinymce/plugins/for_linkoptions/"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "tinymce": "^8.0.0",
+    "tslib": "^2.7.0",
+    "typescript": "^4.9.5"
+  }
+}

@@ -1,6 +1,20 @@
 Changelog
 =========
 
+Version 8.20.0-beta2
+--------------------
+
+### Features
+
+* **Neues Plugin `for_linkoptions`:** Schalter am Link, z. B. „Als Button darstellen“ oder „Herunterladbar“ – Ersatz für die Link-Decorators von CKEditor 5, deren Definition unverändert übernommen werden kann (`for_link_options`, siehe `FOR_PLUGINS.md`).
+* Profil-Option `keep_empty_paragraphs: true`: leere Absätze am Anfang und Ende bleiben beim Laden und Speichern erhalten (Standard wie bisher: werden entfernt).
+
+### Fixes
+
+* **Browser fror beim Speichern ein:** Das Entfernen leerer Absätze am Ende brauchte bei vielen leeren Absätzen mitten im Text exponentiell lange.
+* **`for_oembed`: Videos gingen beim Laden verloren** – `<oembed>` war nicht im Schema freigegeben, TinyMCE entfernte das Element. Betroffen waren auch Videos, die mit dem Plugin selbst eingefügt und später erneut bearbeitet wurden.
+* **`for_images`: CKE5-Bilder ohne Breite** erhielten `width:100%`. Jetzt nur noch Bilder mit eigener Breite.
+
 Version 8.20.0-beta1
 --------------------
 
