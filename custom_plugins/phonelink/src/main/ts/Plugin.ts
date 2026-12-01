@@ -1,4 +1,5 @@
 import { Editor, TinyMCE } from 'tinymce';
+import { extendElement } from '../../../../../custom_plugins_shared/schema';
 
 declare const tinymce: TinyMCE;
 
@@ -226,7 +227,7 @@ const registerUi = (editor: Editor): void => {
 
 const setup = (editor: Editor): void => {
     editor.on('PreInit', () => {
-        editor.schema.addValidElements('a[href|title|target|rel|class|contenteditable|data-mce-href|' + LOCK_ATTR + '|' + PHONE_ATTR + ']');
+        extendElement(editor.schema, 'a', ['contenteditable', 'data-mce-href', LOCK_ATTR, PHONE_ATTR]);
     });
 
     editor.on('BeforeExecCommand', (event) => {

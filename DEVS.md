@@ -203,6 +203,18 @@ node build.js
 
 Der Output liegt in `dist/<name>/`. Für den Live-Test im AddOn müssen die Dateien zusätzlich in den Asset-Baum (`assets/scripts/tinymce/plugins/<name>/`) gespiegelt werden — das erledigt regulär `pnpm run build` (siehe nächster Abschnitt).
 
+### Schema erweitern
+
+`editor.schema.addValidElements('img[class|src]')` **ersetzt** die vorhandene Regel – alle nicht genannten Attribute verschwinden beim Speichern. Zum Ergänzen den gemeinsamen Helfer nutzen:
+
+```ts
+import { extendElement } from '../../../../../custom_plugins_shared/schema';
+
+editor.on('PreInit', () => extendElement(editor.schema, 'img', ['referrerpolicy']));
+```
+
+Kommandos, die beim Laden laufen (`init`, `SetContent`), immer mit `{ skip_focus: true }` aufrufen – `execCommand()` setzt sonst den Fokus in den Editor und die Seite springt.
+
 ## Build- und Asset-Pipeline
 
 Voraussetzung: `pnpm` ist installiert. Das AddOn ist ein pnpm-Workspace mit den Custom-Plugins als Sub-Pakete.

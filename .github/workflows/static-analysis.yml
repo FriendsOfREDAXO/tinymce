@@ -21,7 +21,7 @@ jobs:
         php-version: ['8.1', '8.2', '8.3', '8.4', '8.5']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -45,7 +45,7 @@ jobs:
     if: github.event_name != 'issue_comment' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -63,6 +63,31 @@ jobs:
             php-cs-fixer fix --dry-run --diff --ansi --rules=@PSR12 --config=.php-cs-fixer.php
           fi
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    if: github.event_name != 'issue_comment' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Build vendor and plugins
+        run: |
+          pnpm install --ignore-scripts
+          pnpm run build
+
   rexstan:
     name: rexstan
     runs-on: ubuntu-latest
@@ -73,8 +98,23 @@ jobs:
     env:
       ADDON_KEY: ${{ github.event.repository.name }}
 
+    # Eigener Datenbank-Container: das Runner-Image bringt keinen MySQL-Dienst mehr mit
+    services:
+      db:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: redaxo5
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -85,17 +125,12 @@ jobs:
 
       - name: Download latest REDAXO release
         run: |
-          LATEST_RELEASE=$(curl -L -s -H 'Accept: application/json' https://github.com/redaxo/core/releases/latest)
-          REDAXO_VERSION=$(echo "$LATEST_RELEASE" | sed -e 's/.*"tag_name":"\([^"]*\)".*/\1/')
-          echo "Downloaded REDAXO $REDAXO_VERSION"
-          curl -Ls -o redaxo.zip "https://github.com/redaxo/core/releases/download/$REDAXO_VERSION/redaxo_$REDAXO_VERSION.zip"
+          # -f: Fehlerseiten nicht als ZIP speichern; kurze Aussetzer wiederholen
+          REDAXO_VERSION=$(curl -fsSL --retry 5 --retry-all-errors -H 'Accept: application/json' https://github.com/redaxo/core/releases/latest | jq -r .tag_name)
+          echo "REDAXO $REDAXO_VERSION"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o redaxo.zip "https://github.com/redaxo/core/releases/download/$REDAXO_VERSION/redaxo_$REDAXO_VERSION.zip"
           unzip -oq redaxo.zip -d redaxo_cms
           rm redaxo.zip
-
-      - name: Init database
-        run: |
-          sudo /etc/init.d/mysql start
-          mysql -uroot -h127.0.0.1 -proot -e 'create database redaxo5;'
 
       - name: Setup REDAXO
         run: |
@@ -169,7 +204,7 @@ jobs:
     steps:
       - name: Read PR context
         id: pr
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -182,7 +217,7 @@ jobs:
 
       - name: Abort for fork pull requests
         if: steps.pr.outputs.headRepo != github.repository
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -196,7 +231,7 @@ jobs:
 
       - name: Checkout PR branch
         if: steps.pr.outputs.headRepo == github.repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.headRef }}
           fetch-depth: 0
@@ -238,7 +273,7 @@ jobs:
 
       - name: Comment result (fixed)
         if: steps.pr.outputs.headRepo == github.repository && steps.commit.outputs.changed == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -252,7 +287,7 @@ jobs:
 
       - name: Comment result (clean)
         if: steps.pr.outputs.headRepo == github.repository && steps.commit.outputs.changed == 'false'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;

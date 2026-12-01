@@ -1,6 +1,35 @@
 Changelog
 =========
 
+Version 8.19.0
+--------------
+
+### Vendor
+
+* **TinyMCE 8.9.3 → 8.11.0**, `tinymce-i18n` 26.9.28 → 26.11.2. Enthält die aktualisierte Bereinigung (DOMPurify 3.4.17, Sicherheit). Für Redakteure spürbar:
+  * Listen: Verlassen einer Liste mit Enter übernimmt die Stile des Listenpunkts nicht mehr in den neuen Absatz; Fett/Kursiv lässt sich in verschachtelten Punkten wieder entfernen.
+  * Tabellen: Text ging beim Ziehen eines Spaltenrands verloren – behoben; Zeilenumbruch in eingerückten Zellen behält den Einzug; die Breite einer Zelle passt jetzt die Nachbarspalte an, die Tabelle bleibt gleich breit.
+  * `table_appearance_options` nimmt auch ein Objekt (`cellspacing`, `cellpadding`, `borderwidth`, `caption`) – `false` blendet einzelne Felder im Tabellen-Dialog aus, ohne vorhandene Werte zu löschen.
+  * Barrierefreiheit: Der Editor-Rahmen hat in allen Browsern einen Titel (`iframe_aria_text`), auf macOS/iOS zusätzlich `role="textbox"`.
+  * Bilder: Ein nicht lesbares Bild blockiert den Bild-Dialog nicht mehr.
+* `for_markdown`: `markdown-it` aktualisiert (Neubau).
+
+### Features
+
+* **Mehr Schaltflächen im Profil-Assistenten:** Überschriften `h1`–`h6`, `blockquote`, `fontsizeinput`, `pastetext`, `cut`/`copy`/`paste`, `selectall`, `remove`, `newdocument`, `print`, `alignnone`, `unlink`, `openlink`, `wordcount`, `visualaid`, `tablerowprops` sowie Zeilen und Spalten ausschneiden, kopieren und einfügen. Sie gehören zum freien TinyMCE, fehlten aber in der Auswahl.
+
+### Fixes
+
+* **Formulare sprangen beim Laden nach unten (`for_footnotes`):** Das Plugin rief beim Laden `execCommand('mceAutoResize')` auf – das setzt den Fokus in den Editor, der Browser scrollt dorthin. Bei mehreren Editoren landete man beim letzten. Ohne Fußnoten im Text passiert jetzt nichts mehr; mit Fußnoten bleibt der Fokus, wo er war.
+* **Attribute gingen beim Speichern verloren (#191):** `for_video`, `for_footnotes`, `for_toc` und `phonelink` ersetzten Schema-Regeln von TinyMCE, statt sie zu ergänzen. Betroffen waren `img` (`width`, `height`, `style`, `title`), `div` und `nav` (`id`, `title`), `a` (`id`, `download`, `hreflang`), `li` (`class`, `style`, `value`) und `sup` (`title`). Neuer gemeinsamer Helfer `custom_plugins_shared/schema.ts` (`extendElement()`).
+* **Snippets ließen sich nicht einfügen (#196):** `e.dom.cloneNode is not a function`.
+
+### CI
+
+* rexstan nutzt einen eigenen MariaDB-Container (das Runner-Image bringt kein MySQL mehr mit).
+* Das wöchentliche Vendor-Update scheiterte seit Oktober am Plugin-Build (`markdown-it` fehlte) und installiert jetzt auch die Abhängigkeiten der Plugins.
+* Neuer Job „Build“ prüft Vendor- und Plugin-Build in jedem PR; Actions auf Node-24-Versionen aktualisiert.
+
 Version 8.18.1
 --------------
 
