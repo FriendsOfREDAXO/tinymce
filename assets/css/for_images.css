@@ -31,8 +31,10 @@ figure > img {
 }
 
 figure > figcaption {
-  display: table-caption;
-  caption-side: bottom;
+  /* immer so breit wie die figure, ohne sie selbst zu verbreitern */
+  display: block;
+  contain: inline-size;
+  box-sizing: border-box;
   padding: 0.5em;
   background: rgba(0, 0, 0, 0.03);
   font-size: 0.9em;

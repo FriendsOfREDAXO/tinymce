@@ -550,6 +550,10 @@ function importCke5Images(editor: Editor, root: ParentNode, cfg: Cke5ImportConfi
     const figure = ensureFigureWrap(editor, img);
     if (!figure.contains(img)) return;
 
+    // Schon vorhandene Breiten-Voreinstellung merken, bevor image_resized entfernt wird
+    const present = hadFigure ? cfg.widthPresets.find(p => !!p.class && p.class.split(/\s+/).every(c => !c || figure.classList.contains(c))) : undefined;
+    const hasPreset = !!present;
+
     // Klassen sammeln: img (Inline-Bild) + figure (Block-Bild)
     const styleClasses: string[] = [];
     const collect = (el: HTMLElement): void => {
@@ -564,7 +568,10 @@ function importCke5Images(editor: Editor, root: ParentNode, cfg: Cke5ImportConfi
     collect(figure);
 
     // Breite: figure (Block) vor img (Inline)
-    const width = figure.style.width || img.style.width || '';
+    // Hat die figure schon eine Breiten-Voreinstellung, ist width:100% am Bild nur deren Füllung
+    const imgWidth = hadFigure && (hasPreset || img.style.width === '100%') ? '' : img.style.width;
+    const keepFill = hadFigure && img.style.width === '100%';
+    const width = figure.style.width || imgWidth || '';
     removeStyleWidth(img);
     removeStyleWidth(figure);
 
@@ -586,8 +593,12 @@ function importCke5Images(editor: Editor, root: ParentNode, cfg: Cke5ImportConfi
       }
     }
 
+    if (present && !width) {
+      addClasses(figure, present.class);
+    }
+
     // Nur Bilder mit eigener Breite füllen ihre figure – ohne Breite bleibt die natürliche Größe
-    if (width) {
+    if (width || keepFill) {
       applyImgFullWidth(img, cfg.fullWidthClass);
     }
     if (img.classList.length === 0) img.removeAttribute('class');
@@ -614,8 +625,10 @@ const contentStyles = `
     cursor: default;
   }
   figure > figcaption {
-    display: table-caption;
-    caption-side: bottom;
+    /* immer so breit wie die figure (auch wenn ein Theme sie auf display: block setzt), ohne sie selbst zu verbreitern */
+    display: block;
+    contain: inline-size;
+    box-sizing: border-box;
     padding: 0.5em;
     background: rgba(0,0,0,0.03);
     font-size: 0.9em;
@@ -625,7 +638,8 @@ const contentStyles = `
     outline: none;
     cursor: text;
   }
-  figure > figcaption:empty::before {
+  figure > figcaption:empty::before,
+  figure > figcaption:has(> br[data-mce-bogus]:only-child)::before {
     content: 'Bildunterschrift eingeben...';
     color: #999;
     font-style: italic;
@@ -754,7 +768,37 @@ const contentStyles = `
 /*  PLUGIN SETUP                                                       */
 /* ================================================================== */
 
+/** Kennzeichnet den Hinweis (title) an Bild/figure, der nur im Editor gilt */
+const HINT_ATTR = 'data-mce-for-hint';
+
 const setup = (editor: Editor, _url: string): void => {
+
+  editor.on('PreInit', () => {
+    // Leere Bildunterschriften (nur Leerzeichen, kein Bild o. Ä.) nicht speichern
+    (editor.serializer as any).addNodeFilter('figcaption', (nodes: any[]) => {
+      nodes.forEach(node => {
+        let empty = true;
+        for (let n = node.firstChild; n; n = n.walk(node)) {
+          if ((n.type === 3 && (n.value || '').replace(/[\s\u00a0]/g, '') !== '') || (n.type === 1 && !/^(br|p|span|strong|em)$/.test(n.name))) { empty = false; break; }
+        }
+        if (empty) node.remove(); else node.attr('contenteditable', null);
+      });
+    });
+    // Früher mitgespeicherte Hinweise (z. B. title="50 % · Links") beim Laden als Hinweis erkennen
+    editor.parser.addAttributeFilter('title', (nodes: any[]) => {
+      const config = configCache.get();
+      const effects = config.effectPresets.map((p: Preset) => p.label);
+      const labels = config.widthPresets.concat(config.alignPresets).filter((p: Preset) => !!p.class).map((p: Preset) => p.label).concat(effects);
+      nodes.forEach(node => {
+        if (node.name !== 'figure' && node.name !== 'img') return;
+        const parts = String(node.attr('title') || '').split(/ · |, /);
+        if (parts.length > 0 && parts.every(part => labels.indexOf(part) !== -1)) node.attr('title', null);
+      });
+    });
+    (editor.serializer as any).addAttributeFilter(HINT_ATTR, (nodes: any[]) => {
+      nodes.forEach(node => { node.attr('title', null); node.attr(HINT_ATTR, null); });
+    });
+  });
 
   editor.options.register('imagewidth_presets', { processor: 'object[]', default: [] });
   editor.options.register('imagealign_presets', { processor: 'object[]', default: [] });
@@ -947,6 +991,8 @@ const setup = (editor: Editor, _url: string): void => {
    * are routed through these two small helpers to avoid repetition.
    */
   const getSelectedFigure = (): HTMLElement | null => {
+    // Cursor in der Bildunterschrift: Löschen/Kopieren gilt dem Text, nicht dem Bild
+    if (editor.selection.getNode().closest('figcaption')) return null;
     const img = getSelectedImg(editor);
     if (!img) return null;
     const figure = getFigureWrap(img);
@@ -1366,6 +1412,45 @@ const setup = (editor: Editor, _url: string): void => {
     }
   });
 
+  /* BILDUNTERSCHRIFT
+   * TinyMCE sperrt figure.image (auch Bilder aus CKEditor 5) mit contenteditable="false";
+   * die Bildunterschrift muss darin ausdrücklich beschreibbar sein. Beim Speichern entfernt TinyMCE beides.
+   */
+  const makeCaptionEditable = (caption: HTMLElement): void => {
+    if ((caption.parentElement as HTMLElement | null)?.getAttribute('contenteditable') === 'false') {
+      caption.setAttribute('contenteditable', 'true');
+    }
+  };
+
+  const addCaption = (figure: HTMLElement): HTMLElement => {
+    const caption = editor.getDoc().createElement('figcaption');
+    caption.innerHTML = '<br data-mce-bogus="1">';
+    figure.appendChild(caption);
+    return caption;
+  };
+
+  const focusCaption = (caption: HTMLElement, atEnd: boolean): void => {
+    makeCaptionEditable(caption);
+    editor.focus();
+    const range = editor.getDoc().createRange();
+    range.selectNodeContents(caption);
+    range.collapse(!atEnd);
+    editor.selection.setRng(range);
+  };
+
+  editor.on('NodeChange', () => {
+    const caption = editor.selection.getNode().closest('figcaption') as HTMLElement | null;
+    if (caption) makeCaptionEditable(caption);
+  });
+
+  editor.on('SetContent', () => {
+    Array.from(editor.getBody().querySelectorAll('figure > figcaption')).forEach(c => {
+      // leer geladene Bildunterschrift: Zeile, in die der Cursor passt
+      if (!(c.textContent || '').trim() && c.children.length === 0) c.innerHTML = '<br data-mce-bogus="1">';
+      makeCaptionEditable(c as HTMLElement);
+    });
+  });
+
   /* CAPTION TOGGLE BUTTON */
   editor.ui.registry.addToggleButton('imagecaption', {
     icon: 'comment',
@@ -1373,32 +1458,13 @@ const setup = (editor: Editor, _url: string): void => {
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
-      const figure = getFigureWrap(img);
-      if (!figure) {
-        // Create figure with caption
-        const newFigure = ensureFigureWrap(editor, img);
-        const doc = editor.getDoc();
-        const figcaption = doc.createElement('figcaption');
-        figcaption.innerHTML = '&nbsp;';
-        newFigure.appendChild(figcaption);
-        editor.selection.setCursorLocation(figcaption, 0);
+      const figure = getFigureWrap(img) || ensureFigureWrap(editor, img);
+      const existing = figure.querySelector('figcaption') as HTMLElement | null;
+      if (existing && !existing.textContent?.trim()) {
+        existing.remove();
+        editor.selection.select(img);
       } else {
-        const existingCaption = figure.querySelector('figcaption');
-        if (existingCaption) {
-          // Remove caption if empty, otherwise focus it
-          if (!existingCaption.textContent?.trim()) {
-            existingCaption.remove();
-          } else {
-            editor.selection.setCursorLocation(existingCaption, 0);
-          }
-        } else {
-          // Add caption
-          const doc = editor.getDoc();
-          const figcaption = doc.createElement('figcaption');
-          figcaption.innerHTML = '&nbsp;';
-          figure.appendChild(figcaption);
-          editor.selection.setCursorLocation(figcaption, 0);
-        }
+        focusCaption(existing || addCaption(figure), !!existing);
       }
       editor.nodeChanged();
       editor.undoManager.add();
@@ -1508,10 +1574,14 @@ const setup = (editor: Editor, _url: string): void => {
     if (a && a.class) parts.push(a.label);
     if (effects.length > 0) parts.push(effects.map(e => e.label).join(', '));
     const target = getFigureWrap(img) || img;
+    // Nur ein Hinweis im Editor: markiert, damit er nie gespeichert wird und ein eigener title erhalten bleibt
+    if (target.hasAttribute('title') && !target.hasAttribute(HINT_ATTR)) return;
     if (parts.length > 0) {
       target.setAttribute('title', parts.join(' · '));
+      target.setAttribute(HINT_ATTR, '1');
     } else {
       target.removeAttribute('title');
+      target.removeAttribute(HINT_ATTR);
     }
   });
 };
