@@ -1,6 +1,19 @@
 Changelog
 =========
 
+Version 8.20.1
+--------------
+
+### Fixes
+
+* **`for_images` – Bildunterschriften:**
+  * Die Bildunterschrift ist immer so breit wie das Bild, auch wenn das Theme `figure` als Block darstellt (vorher wurde sie auf das längste Wort zusammengeschoben).
+  * Bildunterschriften an Bildern mit `class="image"` (z. B. aus CKEditor 5) sind beschreibbar; TinyMCE sperrt diese `figure`. Auch leer gespeicherte Bildunterschriften lassen sich wieder anklicken.
+  * Löschen, Kopieren und Ausschneiden in der Bildunterschrift betreffen den Text, nicht mehr das ganze Bild.
+  * Leere Bildunterschriften werden nicht gespeichert.
+* **`for_images` – Hinweis:** `title="50 % · Links"` ist nur noch ein Hinweis im Editor und wird nicht mehr gespeichert; früher gespeicherte Hinweise werden beim Laden entfernt, eigene `title`-Angaben bleiben.
+* **`for_images` – CKEditor-5-Import:** Beim erneuten Laden bekommt ein Bild mit Breiten-Voreinstellung keine zweite Voreinstellung (`width: 100%` am Bild galt als eigene Breite).
+
 Version 8.20.0
 --------------
 
