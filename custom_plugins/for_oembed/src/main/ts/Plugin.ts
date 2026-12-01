@@ -613,6 +613,9 @@ const Plugin = (): void => {
                 // schema.addValidElements('svg[viewBox|width|height|xmlns|focusable|aria-hidden]');
                 // schema.addValidElements('path[d|fill|fill-opacity|stroke|stroke-width]');
                 // schema.addValidElements('rect[x|y|width|height|rx|ry|fill|stroke|stroke-width]');
+                // Ohne diese Freigabe entfernt TinyMCE <oembed> beim Laden – das Video ginge beim Speichern verloren
+                schema.addCustomElements('oembed');
+                schema.addValidElements('oembed[url]');
                 schema.addValidChildren('+figure[oembed|div|iframe]');
                 schema.addValidChildren('+div[iframe|div|svg|img|span|button]');
                 schema.addValidChildren('+button[svg]');

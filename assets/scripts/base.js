@@ -603,12 +603,14 @@ function tiny_init(container) {
         
         // Trimme Whitespace am Anfang und Ende
         currentContent = currentContent.trim();
+        // Profil-Option: leere Absätze am Rand behalten (z. B. Altbestände, deren Abstände daran hängen)
+        const keepEmptyParagraphs = !!(profileName in tinyprofiles && tinyprofiles[profileName].keep_empty_paragraphs);
         
         // Entferne mehrere aufeinanderfolgende leere <p>-Tags am Anfang
-        currentContent = currentContent.replace(/^(\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|<br\/?>)?\s*<\/p>\s*)+/gi, '');
+        if (!keepEmptyParagraphs) currentContent = currentContent.replace(/^(?:\s*<p[^>]*>\s*(?:(?:&nbsp;|<br\s*\/?>)\s*)?<\/p>)+\s*/i, '');
         
         // Entferne mehrere aufeinanderfolgende leere <p>-Tags am Ende
-        currentContent = currentContent.replace(/(\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|<br\/?>)?\s*<\/p>\s*)+$/gi, '');
+        if (!keepEmptyParagraphs) currentContent = currentContent.replace(/(?:\s*<p[^>]*>\s*(?:(?:&nbsp;|<br\s*\/?>)\s*)?<\/p>)+\s*$/i, '');
         
         // ============================================
         // FIX: Speichere zurÃ¼ck - universell fÃ¼r textarea und div
@@ -1507,10 +1509,13 @@ function tiny_init(container) {
             // Filter padding nodes (leere <p>-Tags) beim Speichern und für den Quelltext-Dialog.
             // TinyMCE fügt intern leere <p> an den Rändern für den Cursor ein.
             editor.on('GetContent', function (e) {
+                if (options.keep_empty_paragraphs) {
+                    return;
+                }
                 // Betrifft standard html format, source_view (code plugin) etc.
                 // Ersetzt <p></p>, <p>&nbsp;</p>, <p><br></p> und Whitespace.
-                e.content = e.content.replace(/^(\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|<br\/?>)?\s*<\/p>\s*)+/gi, '');
-                e.content = e.content.replace(/(\s*<p[^>]*>\s*(?:&nbsp;|\u00a0|<br\/?>)?\s*<\/p>\s*)+$/gi, '');
+                e.content = e.content.replace(/^(?:\s*<p[^>]*>\s*(?:(?:&nbsp;|<br\s*\/?>)\s*)?<\/p>)+\s*/i, '');
+                e.content = e.content.replace(/(?:\s*<p[^>]*>\s*(?:(?:&nbsp;|<br\s*\/?>)\s*)?<\/p>)+\s*$/i, '');
             });            
 
             // Layout-Regeln des Profils (for_layout_rules_*)

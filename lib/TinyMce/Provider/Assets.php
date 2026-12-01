@@ -451,6 +451,7 @@ class Assets
                     'for_chars_symbols'    => 'Zeichen, Symbole & Emoji',
                     'for_chars_symbols_invisibles' => 'Unsichtbare Zeichen anzeigen',
                     'for_abbr'             => 'Abkürzung (abbr)',
+                    'for_linkoptions'      => 'Link-Eigenschaften',
                     'phonelink'            => 'Telefonlink',
                 ],
                 'external_plugins' => [],

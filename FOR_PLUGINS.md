@@ -16,7 +16,7 @@ Im **Profil-Assistenten** erscheinen alle Plugins dieses AddOns mit einem farbig
 | Sprache & Typografie | `for_chars_symbols`, `for_abbr`, `quote`, `phonelink` |
 | Barrierefreiheit | `for_a11y` |
 | Paste-Pipeline | `cleanpaste`, `mediapaste` |
-| REDAXO-Integration | `snippets`, `link_yform` |
+| REDAXO-Integration | `snippets`, `link_yform`, `for_linkoptions` |
 
 | Plugin | Zweck | Toolbar/Menü |
 | --- | --- | --- |
@@ -31,6 +31,7 @@ Im **Profil-Assistenten** erscheinen alle Plugins dieses AddOns mit einem farbig
 | `for_markdown` | Markdown → HTML per Dialog (markdown-it 14, GFM, Tasklisten) | `for_markdown_paste` |
 | `for_chars_symbols` | Zeichen + Emoji + Typografie als Panel, optionales Autoreplace | `for_chars_symbols`, `for_chars_symbols_invisibles` |
 | `for_abbr` | `<abbr>`-Auszeichnung + optionales Glossar | `for_abbr` |
+| `for_linkoptions` | Schalter am Link (Button, Download …) wie die CKE5-Link-Decorators | `for_linkoptions`, Leiste am Link |
 | `link_yform` | YForm-Datensätze direkt verlinken | Link-Dialog-Erweiterung |
 | `phonelink` | `tel:`-Links mit Normalisierung | `phonelink` |
 | `quote` | Semantisches `<blockquote>` + `<footer>`/`<cite>` | `quote` |
@@ -416,6 +417,25 @@ for_abbr_glossary:
     - { term: DSGVO, title: 'Datenschutz-Grundverordnung' }
     - { term: z. B., title: 'zum Beispiel' }
 ```
+
+---
+
+### `for_linkoptions` – Link-Eigenschaften
+
+Schalter für Links, z. B. „Als Button darstellen“ oder „Herunterladbar“ – der Ersatz für die Link-Decorators von CKEditor 5. Sie erscheinen in einer Leiste, sobald der Cursor in einem Link steht, und im Menü-Button `for_linkoptions`.
+
+```js
+for_link_options: [
+    { name: 'button',   label: 'Als Button darstellen', attributes: { class: 'uk-button uk-button-primary' } },
+    { name: 'download', label: 'Herunterladbar',        attributes: { download: 'file' } }
+],
+```
+
+- **CKE5-Decorators** (`{ "buttonlink": { "mode": "manual", "label": "…", "attributes": { … } } }`) lassen sich unverändert eintragen. `mode: "automatic"` hat keinen Schalter und wird ignoriert.
+- Klassen werden einzeln gesetzt und entfernt, andere Klassen am Link bleiben.
+- `download` gilt mit jedem Wert als gesetzt. `href` und `on…`-Attribute sind nicht erlaubt.
+- Sind mehrere Links markiert, gilt der Schalter für alle.
+- `icon: '…'` zeigt statt der Beschriftung ein TinyMCE-Icon.
 
 ---
 

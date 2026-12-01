@@ -45,6 +45,7 @@ Dazu kommen REDAXO-spezifische Helfer wie das Linken auf YForm-Datensätze (`lin
 - **Medien:** `for_images`, `for_oembed`, `for_video`, `mediapaste`
 - **Struktur:** `for_toc`, `for_footnote`
 - **Listen & Embed:** `for_checklist`, `for_htmlembed`, `for_markdown`
+- **Links:** `for_linkoptions` (Schalter wie CKE5-Link-Decorators)
 - **Sprache & Typografie:** `for_chars_symbols`, `for_abbr`, `quote`, `phonelink`
 - **REDAXO-Integration:** `snippets`, `link_yform`
 - **Paste-Pipeline:** `cleanpaste`, `mediapaste`
