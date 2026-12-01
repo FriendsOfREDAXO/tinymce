@@ -16,7 +16,7 @@ Version 8.19.0
 
 ### Features
 
-* **Mehr Schaltflächen im Profil-Assistenten:** Überschriften `h1`–`h6`, `blockquote`, `codeformat`, `fontsizeinput`, `pastetext`, `cut`/`copy`/`paste`, `selectall`, `remove`, `newdocument`, `print`, `alignnone`, `unlink`, `openlink`, `wordcount`, `visualaid`, `tablerowprops` sowie Zeilen und Spalten ausschneiden, kopieren und einfügen. Sie gehören zum freien TinyMCE, fehlten aber in der Auswahl.
+* **Mehr Schaltflächen im Profil-Assistenten:** Überschriften `h1`–`h6`, `blockquote`, `fontsizeinput`, `pastetext`, `cut`/`copy`/`paste`, `selectall`, `remove`, `newdocument`, `print`, `alignnone`, `unlink`, `openlink`, `wordcount`, `visualaid`, `tablerowprops` sowie Zeilen und Spalten ausschneiden, kopieren und einfügen. Sie gehören zum freien TinyMCE, fehlten aber in der Auswahl.
 
 ### Fixes
 

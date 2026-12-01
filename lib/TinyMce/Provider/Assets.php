@@ -397,7 +397,7 @@ class Assets
                 'toolbar' => [
                     'styles', 'stylesets', 'removeformat', 'undo', 'redo', 'bold', 'italic', 'underline', 'strikethrough', 'subscript', 'superscript',
                     'forecolor', 'backcolor', 'blocks', 'fontfamily', 'fontsize', 'fontsizeinput', 'lineheight', 'language',
-                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'codeformat',
+                    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote',
                     'cut', 'copy', 'paste', 'pastetext', 'selectall', 'remove', 'newdocument', 'print',
                     'alignleft', 'aligncenter', 'alignright', 'alignjustify', 'alignnone', 'outdent', 'indent', 'numlist', 'bullist',
                     'ltr', 'rtl',
