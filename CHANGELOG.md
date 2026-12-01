@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Version 8.20.0
---------------
+Version 8.20.0-beta1
+--------------------
 
 ### Features
 
