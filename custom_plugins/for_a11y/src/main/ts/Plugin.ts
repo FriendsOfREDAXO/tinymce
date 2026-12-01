@@ -1554,7 +1554,7 @@ const Plugin = (): void => {
         });
 
         editor.ui.registry.addIcon('for-a11y-icon',
-            '<svg width="24" height="24" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z"/><circle cx="12" cy="6.9" r="1.55"/><path d="M17 9.1h-3.3v8.6c0 .5-.35.85-.8.85s-.8-.35-.8-.85v-3.4h-.2v3.4c0 .5-.35.85-.8.85s-.8-.35-.8-.85V9.1H7a.75.75 0 0 1 0-1.5h10a.75.75 0 0 1 0 1.5Z"/></svg>'
+            '<svg width="24" height="24" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21Zm0 1.5a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><circle cx="12" cy="7" r="1.75"/><path d="M17.3 9.6c.12.4-.1.82-.5.94l-3.3 1v2.2l1.75 4.5a.8.8 0 0 1-1.5.57L12 14.9l-1.75 3.9a.8.8 0 0 1-1.5-.57l1.75-4.5v-2.2l-3.3-1a.75.75 0 0 1 .44-1.43l3.2.97c.75.23 1.57.23 2.32 0l3.2-.97c.4-.12.82.1.94.5Z"/></svg>'
         );
 
         editor.ui.registry.addButton('for_a11y', {
