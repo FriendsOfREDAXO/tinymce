@@ -78,6 +78,15 @@
                 changed = true;
             });
         }
+        // TinyMCE füllt ein leeres Abstandselement beim Laden mit &nbsp; – sonst stünde die Leerzeile wieder da
+        if (rules.collapse) {
+            Array.prototype.forEach.call(root.querySelectorAll('div'), function (div) {
+                var spacer = rules.clearClass ? div.className === rules.clearClass : !div.attributes.length;
+                if (!spacer || div.id || !div.firstChild || text(div) !== '' || Array.prototype.some.call(div.querySelectorAll('*'), function (n) { return n.nodeName !== 'BR'; })) { return; }
+                div.textContent = '';
+                changed = true;
+            });
+        }
         return changed;
     }
 
