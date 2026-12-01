@@ -7,10 +7,10 @@ Version 8.20.0
 ### Features
 
 * **Visueller Profil-Designer** auf der Profilseite:
+  * Drei Reiter: **Funktionen & Einstellungen**, **Toolbar**, **Code** (Profiltext und Profil-Assistent). Neben den ersten beiden läuft die Live-Vorschau mit dem echten Editor samt Style-Sets, CSS und `setup` des Profils.
   * Toolbar aus Zeilen und Gruppen mit den echten Editor-Icons – per Ziehen, Klick oder Tastatur (Alt + ←/→, Entf) zusammenstellen.
-  * Werkzeug-Palette nach Bereichen mit Suche. Sie wird aus dem installierten Editor gelesen und ist damit immer vollständig, auch für Plugins anderer AddOns.
-  * Benötigte Plugins schalten sich beim Hinzufügen selbst ein; Werkzeuge ohne aktives Plugin und unbekannte Werkzeuge sind markiert.
-  * Live-Vorschau mit dem echten Editor samt Style-Sets, CSS und `setup` des Profils.
+  * Werkzeugkasten als einblendbares Feld am unteren Rand, mit Bereichen und Suche. Er wird aus dem installierten Editor gelesen und ist damit immer vollständig, auch für Plugins anderer AddOns.
+  * Plugins und Toolbar bleiben stimmig: Hinzugefügte Werkzeuge schalten ihr Plugin ein, ein ausgeschaltetes Plugin nimmt seine Werkzeuge aus Toolbar, Schnellleisten und Kontextmenü mit – mit „Rückgängig“. Stellt ein anderes aktives Plugin das Werkzeug bereit, bleibt es stehen.
   * Häufige Einstellungen ohne Code: Menü- und Statusleiste, Verhalten bei Platzmangel, klebende Toolbar, Höhe, Überschriften-Ebenen, Einfügen als Text, Felder im Tabellen-Dialog (neu in TinyMCE 8.11) u. a.
   * Vorlagen „Minimal“, „Standard“, „Umfangreich“.
 * Der Designer ändert **nur die betroffenen Eigenschaften** im Profiltext. Kommentare, Funktionen (`setup`, Callbacks) und eigene Optionen bleiben Zeichen für Zeichen erhalten; jede Änderung wird vorher geprüft. Profil-Assistent und Textfeld bleiben wie bisher und werden abgeglichen.

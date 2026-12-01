@@ -52,7 +52,12 @@
     // Nur für Kontextleisten gedacht
     var CONTEXT_ONLY = /^(cancel|accordion(toggle|remove)|quick(image|table)|phonelink_remove|for_(htmlembed|oembed|video|toc)_.+|imageshowpool|imageswappool)$/;
     var KEEP = { for_toc_insert: true, for_toc_update: true };
-    var CORE_PLUGIN = { for_images: ['imagewidth', 'imageeffect', 'imagewidthdialog', 'imagealt', 'imagecaption', 'for_imagealignleft', 'for_imagealigncenter', 'for_imagealignright', 'for_imagealignnone'] };
+    // Plugins, die ohne ein anderes nicht arbeiten
+    var REQUIRES = { advlist: 'lists' };
+    var TABS = ['functions', 'toolbar', 'code'];
+    var TAB_KEY = 'tinymce-profile-designer-tab';
+    // Werkzeuge, deren Plugin sich nicht aus der Anmeldung ergibt (advlist übernimmt die Listenknöpfe von lists)
+    var CORE_PLUGIN = { lists: ['bullist', 'numlist'], for_images: ['imagewidth', 'imageeffect', 'imagewidthdialog', 'imagealt', 'imagecaption', 'for_imagealignleft', 'for_imagealigncenter', 'for_imagealignright', 'for_imagealignnone'] };
 
     var PRESETS = {
         preset_minimal: [[['bold', 'italic'], ['bullist', 'numlist'], ['link', 'unlink'], ['undo', 'redo']]],
@@ -71,7 +76,7 @@
         var options = rex.tinymceProfileOptions || {};
         var external = rex.tinyExternalPlugins || {};
         var plugins = Array.from(new Set((options.plugins || []).concat(Object.keys(external)))).filter(function (p) { return p !== 'autosave' && p !== 'autoresize'; });
-        var owner = {}, current = '', manager = tinymce.PluginManager, originalGet = manager.get;
+        var owners = {}, current = '', manager = tinymce.PluginManager, originalGet = manager.get;
         manager.get = function (name) {
             var factory = originalGet.call(manager, name);
             if (typeof factory !== 'function') { return factory; }
@@ -100,12 +105,12 @@
                         text: spec.text ? tinymce.translate(spec.text) : '',
                         icon: spec.icon && icons[spec.icon] ? icons[spec.icon] : '',
                         menu: spec.type === 'menubutton' || spec.type === 'splitbutton',
-                        plugin: owner[id] || ''
+                        plugins: owners[id] || []
                     };
                 });
                 Object.keys(SELECTS).forEach(function (id) {
                     if (catalog[id] && catalog[id].icon) { return; }
-                    catalog[id] = { label: t('tool_' + id), text: t('tool_' + id), icon: '', menu: true, plugin: '' };
+                    catalog[id] = { label: t('tool_' + id), text: t('tool_' + id), icon: '', menu: true, plugins: [] };
                 });
                 var id = editor.id;
                 setTimeout(function () { var e = tinymce.get(id); if (e) { e.remove(); } host.remove(); }, 0);
@@ -125,7 +130,10 @@
                     var original = registry[method];
                     if (!original) { return; }
                     registry[method] = function (id) {
-                        if (current) { owner[String(id).toLowerCase()] = current; }
+                        // mehrere Plugins können dasselbe Werkzeug anmelden
+                        var key = String(id).toLowerCase();
+                        owners[key] = owners[key] || [];
+                        if (current && owners[key].indexOf(current) === -1) { owners[key].push(current); }
                         return original.apply(registry, arguments);
                     };
                 });
@@ -176,9 +184,14 @@
         this.selected = [0, 0];
         this.drag = null;
         this.filter = '';
+        this.pluginFilter = '';
+        this.category = '';
+        this.tab = 'functions';
+        try { if (TABS.indexOf(sessionStorage.getItem(TAB_KEY)) !== -1) { this.tab = sessionStorage.getItem(TAB_KEY); } } catch (e) { /* ohne Speicher */ }
         this.root = el('section', { className: 'tpd', 'aria-label': t('title') }, el('p', { className: 'tpd-loading' }, el('i', { className: 'rex-icon fa-spinner fa-spin', 'aria-hidden': 'true' }), ' ' + t('loading')));
-        var anchor = this.textarea.closest('dl') || this.textarea.parentNode;
-        anchor.parentNode.insertBefore(this.root, anchor);
+        this.codeField = this.textarea.closest('dl') || this.textarea.parentNode;
+        this.codeField.parentNode.insertBefore(this.root, this.codeField);
+        this.trackHeader();
         var self = this;
         loadCatalog(function (catalog) {
             self.catalog = catalog;
@@ -206,21 +219,31 @@
         return cm ? cm.getValue() : this.textarea.value;
     };
 
-    /** Eine Eigenschaft in den Profiltext schreiben */
-    Designer.prototype.write = function (key, code) {
-        var next = TinyProfileSource.set(this.source(), key, code);
-        if (next === null) {
-            this.message(t('write_failed').replace('{0}', key), 'danger');
-            return false;
+    /** Eigenschaften in den Profiltext schreiben – alle oder keine: [[Name, Code|null], …] */
+    Designer.prototype.commit = function (changes) {
+        var next = this.source();
+        for (var i = 0; i < changes.length; i++) {
+            next = TinyProfileSource.set(next, changes[i][0], changes[i][1]);
+            if (next === null) {
+                this.message(t('write_failed').replace('{0}', changes[i][0]), 'danger');
+                return false;
+            }
         }
+        this.setSource(next);
+        this.cfg = TinyProfileSource.parse(next) || {};
+        this.lastSource = next;
+        return true;
+    };
+
+    Designer.prototype.write = function (key, code) { return this.commit([[key, code]]); };
+
+    Designer.prototype.setSource = function (text) {
         this.writing = true;
         var cm = this.codeMirror();
-        if (cm) { cm.setValue(next); }
-        this.textarea.value = next;
+        if (cm) { cm.setValue(text); }
+        this.textarea.value = text;
         this.writing = false;
-        this.cfg = TinyProfileSource.parse(next) || {};
         this.syncAssistant();
-        return true;
     };
 
     /** Profil-Assistent nachziehen, sonst schriebe er beim Übernehmen den alten Stand zurück */
@@ -240,10 +263,25 @@
         this.readTimer = setTimeout(function () { self.read(); }, 400);
     };
 
-    Designer.prototype.message = function (text, type) {
-        this.messageEl.className = 'tpd-message alert alert-' + (type || 'info');
-        this.messageEl.textContent = text || '';
-        this.messageEl.hidden = !text;
+    /** Fehler stehen fest über dem Designer, Hinweise erscheinen kurz am unteren Rand (dort auch „Rückgängig“) */
+    Designer.prototype.message = function (text, type, action) {
+        var self = this, toast = type === 'info' || !type;
+        clearTimeout(this.toastTimer);
+        this.messageEl.hidden = toast || !text;
+        this.toastEl.hidden = !toast || !text;
+        if (!text) { return; }
+        if (!toast) {
+            this.messageEl.className = 'tpd-message alert alert-' + type;
+            this.messageEl.textContent = text;
+            return;
+        }
+        replace(this.toastEl, [
+            el('span', { text: text }),
+            action ? el('button', { type: 'button', className: 'tpd-toast-action', text: action.label, onclick: action.run }) : null,
+            el('button', { type: 'button', className: 'tpd-toast-close', 'aria-label': t('close'), text: '×', onclick: function () { self.message(''); } })
+        ]);
+        // mit Aktion bleibt die Meldung bis zur nächsten Änderung stehen
+        if (!action) { this.toastTimer = setTimeout(function () { self.message(''); }, 8000); }
     };
 
     Designer.prototype.read = function () {
@@ -252,8 +290,10 @@
         this.lastSource = source;
         var cfg = TinyProfileSource.parse(source);
         var editable = cfg !== null && TinyProfileSource.properties(source) !== null;
-        this.body.hidden = !editable;
+        this.editable = editable;
+        this.showTab(this.tab);
         if (!editable) {
+            this.closeTools();
             this.message(t('unreadable'), 'warning');
             return;
         }
@@ -274,12 +314,20 @@
         var self = this;
         this.messageEl = el('div', { className: 'tpd-message', role: 'status', hidden: true });
         this.toolbarEl = el('div', { className: 'tpd-rows' });
-        this.paletteEl = el('div', { className: 'tpd-palette' });
+        this.toolsEl = el('div', { className: 'tpd-drawer-tools' });
+        this.categoriesEl = el('div', { className: 'tpd-drawer-nav', role: 'group', 'aria-label': t('tools') });
+        this.targetEl = el('span', { className: 'tpd-drawer-target', 'aria-live': 'polite' });
         this.pluginsEl = el('div', { className: 'tpd-plugins' });
         this.settingsEl = el('div', { className: 'tpd-settings' });
         this.previewEl = el('div', { className: 'tpd-preview' });
         this.liveEl = el('div', { className: 'tpd-sr', 'aria-live': 'polite' });
-        var search = el('input', { type: 'search', className: 'form-control input-sm tpd-search', placeholder: t('filter'), 'aria-label': t('filter'), oninput: function () { self.filter = this.value.toLowerCase(); self.renderPalette(); } });
+        this.toastEl = el('div', { className: 'tpd-toast', role: 'status', hidden: true });
+        this.searchEl = el('input', { type: 'search', className: 'form-control input-sm tpd-search', placeholder: t('filter'), 'aria-label': t('filter'), oninput: function () { self.filter = this.value.trim().toLowerCase(); self.renderTools(); } });
+        // Enter im Suchfeld würde das Formular absenden
+        var noSubmit = function (e) { if (e.key === 'Enter') { e.preventDefault(); } };
+        this.searchEl.addEventListener('keydown', noSubmit);
+        var pluginSearch = el('input', { type: 'search', className: 'form-control input-sm tpd-search', placeholder: t('filter_plugins'), 'aria-label': t('filter_plugins'), oninput: function () { self.pluginFilter = this.value.trim().toLowerCase(); self.renderPlugins(); } });
+        pluginSearch.addEventListener('keydown', noSubmit);
         var presets = el('div', { className: 'tpd-presets' }, el('span', { text: t('presets') + ':' }), Object.keys(PRESETS).map(function (key) {
             return el('button', {
                 type: 'button', className: 'btn btn-default btn-xs', text: t(key), onclick: function () {
@@ -291,26 +339,119 @@
                 }
             });
         }));
-        this.body = el('div', { className: 'tpd-grid' },
-            el('div', { className: 'tpd-main' },
-                el('div', { className: 'tpd-card tpd-card--toolbar' },
-                    el('div', { className: 'tpd-head' }, el('h3', { text: t('toolbar') }), presets),
-                    this.toolbarEl,
-                    el('p', { className: 'help-block', text: t('toolbar_hint') })),
+        this.openButton = el('button', { type: 'button', className: 'btn btn-primary btn-sm tpd-open', 'aria-expanded': 'false', 'aria-controls': 'tpd-drawer', onclick: function () { if (self.drawer.hidden) { self.openTools(this); } else { self.closeTools(); } } }, el('i', { className: 'rex-icon fa-plus', 'aria-hidden': 'true' }), ' ' + t('open_tools'));
+        this.panes = {
+            functions: el('div', { className: 'tpd-pane' },
+                el('div', { className: 'tpd-card' }, el('h3', { text: t('settings') }), this.settingsEl,
+                    el('p', { className: 'help-block' }, t('assistant_hint') + ' ', el('button', { type: 'button', className: 'btn btn-link tpd-link', text: t('tab_code'), onclick: function () { self.showTab('code', true); } }))),
                 el('div', { className: 'tpd-card' },
-                    el('div', { className: 'tpd-head' }, el('h3', { text: t('tools') }), search),
-                    el('p', { className: 'help-block', text: t('tools_hint') }),
-                    this.paletteEl),
-                el('div', { className: 'tpd-card' }, el('h3', { text: t('settings') }), this.settingsEl),
-                el('details', { className: 'tpd-card' }, el('summary', { text: t('plugins') }), el('p', { className: 'help-block', text: t('plugins_hint') }), this.pluginsEl)),
+                    el('div', { className: 'tpd-head' }, el('h3', { text: t('plugins') }), pluginSearch),
+                    el('p', { className: 'help-block', text: t('plugins_hint') }), this.pluginsEl)),
+            toolbar: el('div', { className: 'tpd-pane tpd-pane--toolbar' },
+                el('div', { className: 'tpd-card tpd-card--toolbar' },
+                    el('div', { className: 'tpd-head' }, this.openButton, presets),
+                    this.toolbarEl,
+                    el('p', { className: 'help-block', text: t('toolbar_hint') }))),
+            code: el('div', { className: 'tpd-pane tpd-pane--code tpd-card' }, el('p', { className: 'help-block', text: t('code_hint') }), this.codeField)
+        };
+        this.body = el('div', { className: 'tpd-grid' },
+            el('div', { className: 'tpd-main' }, this.panes.functions, this.panes.toolbar),
             el('div', { className: 'tpd-side' },
                 el('div', { className: 'tpd-card' }, el('h3', { text: t('preview') }), el('p', { className: 'help-block', text: t('preview_hint') }), this.previewEl)));
-        replace(this.root, [this.messageEl, this.body, this.liveEl]);
+        this.tabButtons = TABS.map(function (tab) {
+            return el('button', {
+                type: 'button', role: 'tab', id: 'tpd-tab-' + tab, className: 'tpd-tab', 'aria-controls': 'tpd-pane-' + tab, text: t('tab_' + tab),
+                onclick: function () { self.showTab(tab, true); },
+                onkeydown: function (e) {
+                    var dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+                    if (!dir) { return; }
+                    e.preventDefault();
+                    var next = (TABS.indexOf(tab) + dir + TABS.length) % TABS.length;
+                    self.showTab(TABS[next], true);
+                    self.tabButtons[next].focus();
+                }
+            });
+        });
+        TABS.forEach(function (tab) {
+            self.panes[tab].id = 'tpd-pane-' + tab;
+            self.panes[tab].setAttribute('role', 'tabpanel');
+            self.panes[tab].setAttribute('aria-labelledby', 'tpd-tab-' + tab);
+        });
+        // Werkzeugkasten: nicht modal, damit Toolbar und Vorschau bedienbar bleiben
+        this.drawer = el('div', { className: 'tpd-drawer', id: 'tpd-drawer', role: 'dialog', 'aria-label': t('tools'), hidden: true },
+            el('div', { className: 'tpd-drawer-head' }, el('strong', { text: t('tools') }), this.targetEl, this.searchEl,
+                el('button', { type: 'button', className: 'tpd-drawer-close', title: t('close'), 'aria-label': t('close'), text: '×', onclick: function () { self.closeTools(); } })),
+            el('div', { className: 'tpd-drawer-body' }, this.categoriesEl,
+                el('div', { className: 'tpd-drawer-main' }, el('p', { className: 'help-block', text: t('tools_hint') }), this.toolsEl)));
+        this.root.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !self.drawer.hidden) { e.preventDefault(); e.stopPropagation(); self.closeTools(); }
+        });
+        replace(this.root, [el('div', { className: 'tpd-tabs', role: 'tablist', 'aria-label': t('title') }, this.tabButtons), this.messageEl, this.body, this.panes.code, this.drawer, this.toastEl, this.liveEl]);
+        this.editable = true;
+        this.showTab(this.tab);
+    };
+
+    // ---- Reiter
+
+    Designer.prototype.showTab = function (tab, remember) {
+        var self = this, before = this.tab;
+        this.tab = tab;
+        if (remember) { try { sessionStorage.setItem(TAB_KEY, tab); } catch (e) { /* ohne Speicher */ } }
+        if (tab !== 'toolbar') { this.closeTools(); }
+        TABS.forEach(function (name, i) {
+            self.panes[name].hidden = name !== tab;
+            self.tabButtons[i].classList.toggle('is-active', name === tab);
+            self.tabButtons[i].setAttribute('aria-selected', String(name === tab));
+            self.tabButtons[i].tabIndex = name === tab ? 0 : -1;
+        });
+        this.body.hidden = tab === 'code' || !this.editable;
+        if (tab === 'code') {
+            // CodeMirror misst sich nur, wenn es sichtbar ist
+            var cm = this.codeMirror();
+            if (cm) { requestAnimationFrame(function () { cm.refresh(); }); }
+        } else if (before === 'code') {
+            // sofort übernehmen, was gerade im Code geändert wurde
+            clearTimeout(this.readTimer);
+            this.read();
+            if (this.previewDirty) { this.previewLater(); }
+        }
+    };
+
+    // ---- Kopf von REDAXO: blendet beim Scrollen aus, die klebende Toolbar rückt nach
+
+    Designer.prototype.trackHeader = function () {
+        var root = this.root, nav = document.getElementById('rex-js-nav-top'), until = 0, running = false, last = null;
+        var update = function () {
+            var fixed = nav && nav.isConnected && getComputedStyle(nav).position === 'fixed';
+            var top = fixed ? Math.max(0, Math.round(nav.getBoundingClientRect().bottom)) : 0;
+            if (top !== last) { last = top; root.style.setProperty('--tpd-top', top + 'px'); }
+        };
+        var frame = function () {
+            update();
+            running = performance.now() < until && root.isConnected;
+            if (running) { requestAnimationFrame(frame); }
+        };
+        // der Kopf fährt animiert ein und aus: bis zum Ende der Bewegung mitlaufen
+        var follow = function () {
+            if (!root.isConnected) {
+                window.removeEventListener('scroll', follow);
+                window.removeEventListener('resize', follow);
+                if (observer) { observer.disconnect(); }
+                return;
+            }
+            until = performance.now() + 600;
+            if (!running) { running = true; requestAnimationFrame(frame); }
+        };
+        var observer = nav ? new MutationObserver(follow) : null;
+        if (observer) { observer.observe(nav, { attributes: true, attributeFilter: ['class', 'style'] }); }
+        window.addEventListener('scroll', follow, { passive: true });
+        window.addEventListener('resize', follow);
+        update();
     };
 
     Designer.prototype.render = function () {
         this.renderToolbar();
-        this.renderPalette();
+        this.renderTools();
         this.renderPlugins();
     };
 
@@ -319,30 +460,89 @@
         return Array.isArray(value) ? [].concat.apply([], value.map(tokens)) : tokens(value);
     };
 
-    Designer.prototype.writePlugins = function (list) {
-        return this.write('plugins', quote(Array.from(new Set(list)).join(' ')));
+    /** Plugins, die ein Werkzeug bereitstellen; leer = gehört zum Editor selbst oder unbekannt */
+    Designer.prototype.ownersOf = function (id) {
+        var keys = Object.keys(CORE_PLUGIN);
+        for (var i = 0; i < keys.length; i++) { if (CORE_PLUGIN[keys[i]].indexOf(id) !== -1) { return [keys[i]]; } }
+        return (this.catalog[id] || {}).plugins || [];
     };
 
-    Designer.prototype.pluginOf = function (id) {
-        var keys = Object.keys(CORE_PLUGIN);
-        for (var i = 0; i < keys.length; i++) { if (CORE_PLUGIN[keys[i]].indexOf(id) !== -1) { return keys[i]; } }
-        return (this.catalog[id] || {}).plugin || '';
+    Designer.prototype.available = function (id, active) {
+        var owners = this.ownersOf(id);
+        return !owners.length || owners.some(function (p) { return active.indexOf(p) !== -1; });
     };
+
+    /** Das Plugin, das für ein Werkzeug eingeschaltet wird */
+    Designer.prototype.pluginOf = function (id) {
+        return this.ownersOf(id)[0] || '';
+    };
+
+    Designer.prototype.labelOf = function (id) { return (this.catalog[id] || {}).label || id; };
+
+    function pluginCode(list) { return quote(Array.from(new Set(list)).join(' ')); }
 
     /** Toolbar wurde geändert: speichern, fehlende Plugins der neuen Werkzeuge einschalten, Anzeige erneuern */
     Designer.prototype.changed = function (added) {
-        var self = this;
-        if (!this.write('toolbar', toolbarCode(this.rows))) { this.lastSource = null; this.read(); return; }
-        var active = this.plugins();
-        var missing = Array.from(new Set((added || []).map(function (id) { return self.pluginOf(id); }).filter(function (p) { return p && active.indexOf(p) === -1; })));
-        if (missing.length && this.writePlugins(active.concat(missing))) {
-            this.message(t('plugins_enabled').replace('{0}', missing.join(', ')), 'info');
-        } else {
-            this.message('');
-        }
-        this.lastSource = this.source();
+        var self = this, active = this.plugins(), changes = [['toolbar', toolbarCode(this.rows)]];
+        var missing = Array.from(new Set((added || []).filter(function (id) { return !self.available(id, active); }).map(function (id) { return self.pluginOf(id); })));
+        if (missing.length) { changes.push(['plugins', pluginCode(active.concat(missing))]); }
+        if (!this.commit(changes)) { this.lastSource = null; this.read(); this.message(t('write_failed').replace('{0}', 'toolbar'), 'danger'); return; }
+        this.message(missing.length ? t('plugins_enabled').replace('{0}', missing.join(', ')) : '');
         this.render();
         this.previewLater();
+    };
+
+    /** Plugin ein- oder ausschalten. Beim Ausschalten verschwinden seine Werkzeuge aus Toolbar, Schnellleisten und Kontextmenü. */
+    Designer.prototype.togglePlugin = function (name, on) {
+        var self = this, before = this.source(), active = this.plugins().filter(function (p) { return p !== name; });
+        if (on) {
+            active.push(name);
+            if (REQUIRES[name]) { active.push(REQUIRES[name]); }
+        } else {
+            active = active.filter(function (p) { return REQUIRES[p] !== name; });
+        }
+        var changes = [['plugins', pluginCode(active)]], removed = [], rows = this.rows;
+        if (!on) {
+            var keep = function (id) {
+                var gone = id === name || (self.ownersOf(id).indexOf(name) !== -1 && !self.available(id, active));
+                if (gone && removed.indexOf(id) === -1) { removed.push(id); }
+                return !gone;
+            };
+            if (!this.toolbarLocked) {
+                rows = this.rows.map(function (row) {
+                    return row.map(function (group) {
+                        return group.filter(function (id) {
+                            var stays = self.ownersOf(id).indexOf(name) === -1 || self.available(id, active);
+                            if (!stays) { keep(id); }
+                            return stays;
+                        });
+                    }).filter(function (group, g) { return group.length || !row[g].length; });
+                }).filter(function (row) { return row.length; });
+                if (removed.length) { changes.push(['toolbar', toolbarCode(rows)]); }
+            }
+            ['quickbars_selection_toolbar', 'quickbars_insert_toolbar', 'quickbars_image_toolbar', 'contextmenu'].forEach(function (key) {
+                var value = self.cfg[key];
+                if (typeof value !== 'string') { return; }
+                var groups = value.split('|').map(tokens), next = groups.map(function (g) { return g.filter(keep); });
+                if (next.every(function (g, i) { return g.length === groups[i].length; })) { return; }
+                next = next.filter(function (g) { return g.length; }).map(function (g) { return g.join(' '); }).join(' | ');
+                changes.push([key, next ? quote(next) : 'false']);
+            });
+        }
+        if (!this.commit(changes)) { this.renderPlugins(); return; }
+        this.rows = rows;
+        this.selected = [0, 0];
+        this.render();
+        this.previewLater();
+        if (!removed.length) { this.message(''); return; }
+        this.message(t('plugin_removed').replace('{0}', name).replace('{1}', removed.map(function (id) { return self.labelOf(id); }).join(', ')), 'info', {
+            label: t('undo'), run: function () {
+                self.setSource(before);
+                self.lastSource = null;
+                self.read();
+                self.liveEl.textContent = t('undone');
+            }
+        });
     };
 
     // ---- Toolbar
@@ -367,7 +567,8 @@
             var groups = row.map(function (group, g) {
                 var isSelected = self.selected[0] === r && self.selected[1] === g;
                 var node = el('div', { className: 'tpd-group' + (isSelected ? ' is-selected' : ''), role: 'group', 'aria-label': t('group') + ' ' + (g + 1), onclick: function () { self.select(r, g); } },
-                    el('div', { className: 'tpd-items' }, group.length ? group.map(function (id, p) { return self.chip(id, r, g, p); }) : el('span', { className: 'tpd-empty', text: t('empty_group') })),
+                    el('div', { className: 'tpd-items' }, group.length ? group.map(function (id, p) { return self.chip(id, r, g, p); }) : el('span', { className: 'tpd-empty', text: t('empty_group') }),
+                        el('button', { type: 'button', className: 'tpd-group-add', title: t('open_tools'), 'aria-label': t('open_tools'), onclick: function (e) { e.stopPropagation(); self.select(r, g); self.openTools(this); } }, '+')),
                     el('div', { className: 'tpd-actions' },
                         self.small('chevron-left', t('move_left'), function () { self.moveGroup(r, g, -1); }, g === 0),
                         self.small('chevron-right', t('move_right'), function () { self.moveGroup(r, g, 1); }, g === row.length - 1),
@@ -376,14 +577,16 @@
                 return node;
             });
             return el('div', { className: 'tpd-row', role: 'group', 'aria-label': t('row') + ' ' + (r + 1) }, groups,
-                el('button', { type: 'button', className: 'tpd-add', title: t('add_group'), 'aria-label': t('add_group'), onclick: function () { row.push([]); self.selected = [r, row.length - 1]; self.renderToolbar(); } }, '+'));
+                el('button', { type: 'button', className: 'tpd-add', title: t('add_group'), 'aria-label': t('add_group'), onclick: function () { row.push([]); self.selected = [r, row.length - 1]; self.renderToolbar(); self.openTools(self.openButton); } }, el('i', { className: 'rex-icon fa-plus', 'aria-hidden': 'true' }), ' ' + t('group')));
         });
-        rows.push(el('button', { type: 'button', className: 'btn btn-default btn-xs tpd-add-row', onclick: function () { self.rows.push([[]]); self.selected = [self.rows.length - 1, 0]; self.renderToolbar(); } }, el('i', { className: 'rex-icon fa-plus', 'aria-hidden': 'true' }), ' ' + t('add_row')));
+        rows.push(el('button', { type: 'button', className: 'btn btn-default btn-xs tpd-add-row', onclick: function () { self.rows.push([[]]); self.selected = [self.rows.length - 1, 0]; self.renderToolbar(); self.openTools(self.openButton); } }, el('i', { className: 'rex-icon fa-plus', 'aria-hidden': 'true' }), ' ' + t('add_row')));
         replace(this.toolbarEl, rows);
+        this.renderTarget();
     };
 
     Designer.prototype.select = function (r, g) {
         this.selected = [r, g];
+        this.renderTarget();
         var self = this;
         this.toolbarEl.querySelectorAll('.tpd-row').forEach(function (row, i) {
             row.querySelectorAll('.tpd-group').forEach(function (group, j) { group.classList.toggle('is-selected', i === self.selected[0] && j === self.selected[1]); });
@@ -392,7 +595,7 @@
 
     Designer.prototype.chip = function (id, r, g, p) {
         var self = this, item = this.catalog[id], plugin = this.pluginOf(id);
-        var inactive = item && plugin && this.plugins().indexOf(plugin) === -1;
+        var inactive = item && !this.available(id, this.plugins());
         var label = (item ? item.label : id) + (!item ? ' – ' + t('unknown') : inactive ? ' – ' + t('plugin_missing').replace('{0}', plugin) : '');
         var chip = el('span', { className: 'tpd-chip' + (!item ? ' is-unknown' : inactive ? ' is-inactive' : ''), draggable: 'true', tabindex: '0', role: 'button', title: label + ' (' + id + ')', 'aria-label': label, 'data-id': id },
             this.iconOf(id), item && item.menu ? el('span', { className: 'tpd-caret', 'aria-hidden': 'true' }) : null,
@@ -513,8 +716,14 @@
     };
 
     Designer.prototype.add = function (id) {
+        if (this.toolbarLocked) { this.message(t('toolbar_locked'), 'warning'); return; }
+        // bereits vorhanden: Klick nimmt das Werkzeug wieder heraus
+        if (this.removeEverywhere(id)) {
+            this.changed();
+            this.liveEl.textContent = t('removed').replace('{0}', this.labelOf(id));
+            return;
+        }
         if (!this.rows.length) { this.rows.push([[]]); this.selected = [0, 0]; }
-        this.removeEverywhere(id);
         var r = Math.min(this.selected[0], this.rows.length - 1), g = Math.min(this.selected[1], this.rows[r].length - 1);
         this.rows[r][g].push(id);
         this.selected = [r, g];
@@ -522,11 +731,52 @@
         this.liveEl.textContent = t('added').replace('{0}', this.catalog[id].label);
     };
 
-    // ---- Palette
+    // ---- Werkzeugkasten
 
-    Designer.prototype.renderPalette = function () {
+    Designer.prototype.openTools = function (opener) {
+        this.opener = opener || null;
+        this.drawer.hidden = false;
+        this.root.classList.add('has-drawer');
+        this.openButton.setAttribute('aria-expanded', 'true');
+        this.renderTarget();
+        this.placeDrawer();
+        if (!this.onResize) {
+            var self = this;
+            this.onResize = function () { self.placeDrawer(); };
+            window.addEventListener('resize', this.onResize);
+        }
+        // Toolbar sichtbar halten: sie ist das Ziel
+        var card = this.toolbarEl.closest('.tpd-card'), rect = card.getBoundingClientRect(), limit = window.innerHeight - this.drawer.offsetHeight;
+        if (rect.bottom > limit) { window.scrollBy({ top: Math.min(rect.bottom - limit + 12, rect.top - 60) }); }
+        this.searchEl.focus({ preventScroll: true });
+    };
+
+    Designer.prototype.closeTools = function () {
+        if (this.drawer.hidden) { return; }
+        var inside = this.drawer.contains(document.activeElement);
+        this.drawer.hidden = true;
+        this.root.classList.remove('has-drawer');
+        this.openButton.setAttribute('aria-expanded', 'false');
+        window.removeEventListener('resize', this.onResize);
+        this.onResize = null;
+        // der auslösende Knopf kann durch Neuzeichnen verschwunden sein
+        if (inside) { (this.opener && this.opener.isConnected ? this.opener : this.openButton).focus({ preventScroll: true }); }
+    };
+
+    /** Breite des Formulars übernehmen, damit die Navigation links frei bleibt */
+    Designer.prototype.placeDrawer = function () {
+        var rect = this.root.getBoundingClientRect();
+        this.drawer.style.left = Math.max(0, rect.left) + 'px';
+        this.drawer.style.right = Math.max(0, document.documentElement.clientWidth - rect.right) + 'px';
+    };
+
+    Designer.prototype.renderTarget = function () {
+        this.targetEl.textContent = this.rows.length ? t('target').replace('{0}', this.selected[0] + 1).replace('{1}', this.selected[1] + 1) : '';
+    };
+
+    Designer.prototype.renderTools = function () {
         var self = this, options = rex.tinymceProfileOptions || {};
-        var used = {}, assigned = {}, byCategory = {};
+        var used = {}, assigned = {}, byCategory = {}, active = this.plugins(), names = CATEGORIES.map(function (c) { return c[0]; });
         this.rows.forEach(function (row) { row.forEach(function (group) { group.forEach(function (id) { used[id] = true; }); }); });
         CATEGORIES.forEach(function (c) { byCategory[c[0]] = c[1].filter(function (id) { assigned[id] = true; return self.catalog[id]; }); });
         Object.keys(this.catalog).forEach(function (id) {
@@ -535,52 +785,93 @@
             var category = plugin === 'table' ? 'table' : (options.addon_plugins || []).indexOf(plugin) !== -1 ? 'addon' : (options.for_plugins || []).indexOf(plugin) !== -1 ? 'for' : 'other';
             byCategory[category].push(id);
         });
-        replace(this.paletteEl, CATEGORIES.map(function (c) {
-            var items = byCategory[c[0]].filter(function (id) {
-                return !self.filter || (id + ' ' + self.catalog[id].label).toLowerCase().indexOf(self.filter) !== -1;
+        names.forEach(function (name) {
+            byCategory[name] = byCategory[name].filter(function (id) {
+                return !self.filter || (id + ' ' + self.labelOf(id) + ' ' + self.ownersOf(id).join(' ')).toLowerCase().indexOf(self.filter) !== -1;
             });
-            if (!items.length) { return null; }
-            return el('div', { className: 'tpd-category' }, el('h4', { text: t('category_' + c[0]) }), el('div', { className: 'tpd-category-items' }, items.map(function (id) {
-                var item = self.catalog[id];
-                // kein <button>: Firefox zieht Schaltflächen nicht zuverlässig
-                var tool = el('span', {
-                    className: 'tpd-tool' + (used[id] ? ' is-used' : ''), draggable: 'true', tabindex: '0', role: 'button', title: id + (used[id] ? ' – ' + t('used') : ''),
-                    onclick: function () { self.add(id); },
-                    onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.add(id); } }
-                }, item.icon ? self.iconOf(id) : null, el('span', { text: item.label }), used[id] ? el('i', { className: 'rex-icon fa-check tpd-check', 'aria-label': t('used') }) : null);
-                tool.addEventListener('dragstart', function (e) {
-                    self.drag = { id: id };
-                    e.dataTransfer.effectAllowed = 'copy';
-                    e.dataTransfer.setData('text/plain', id);
-                });
-                tool.addEventListener('dragend', function () { self.drag = null; });
-                return tool;
-            })));
+        });
+        var total = names.reduce(function (sum, name) { return sum + byCategory[name].length; }, 0);
+        // Suche geht immer über alle Bereiche
+        var category = this.filter ? '' : this.category;
+        var focusNav = this.categoriesEl.contains(document.activeElement), focusTool = this.toolsEl.contains(document.activeElement) ? document.activeElement.getAttribute('data-id') : '';
+        var scroller = this.toolsEl.parentNode, top = scroller ? scroller.scrollTop : 0;
+        replace(this.categoriesEl, [''].concat(names).map(function (name) {
+            var count = name ? byCategory[name].length : total;
+            if (name && !count) { return null; }
+            return el('button', {
+                type: 'button', className: 'tpd-nav' + (name === category ? ' is-active' : ''), 'aria-pressed': String(name === category), onclick: function () {
+                    self.category = name;
+                    self.filter = self.searchEl.value = '';
+                    self.renderTools();
+                    if (scroller) { scroller.scrollTop = 0; }
+                }
+            }, el('span', { text: name ? t('category_' + name) : t('all') }), el('span', { className: 'tpd-count', text: String(count) }));
         }));
+        replace(this.toolsEl, total ? names.filter(function (name) { return byCategory[name].length && (!category || name === category); }).map(function (name) {
+            return el('div', { className: 'tpd-category' }, el('h4', { text: t('category_' + name) }), el('div', { className: 'tpd-category-items' }, byCategory[name].map(function (id) {
+                return self.tool(id, used[id], self.available(id, active));
+            })));
+        }) : [el('p', { className: 'tpd-empty', text: t('no_hits') })]);
+        if (scroller) { scroller.scrollTop = top; }
+        if (focusNav) { var nav = this.categoriesEl.querySelector('.is-active'); if (nav) { nav.focus({ preventScroll: true }); } }
+        if (focusTool) { var again = this.toolsEl.querySelector('[data-id="' + CSS.escape(focusTool) + '"]'); if (again) { again.focus({ preventScroll: true }); } }
+    };
+
+    Designer.prototype.tool = function (id, used, available) {
+        var self = this, item = this.catalog[id];
+        var title = id + (used ? ' – ' + t('used') : available ? '' : ' – ' + t('plugin_missing').replace('{0}', this.pluginOf(id)));
+        // kein <button>: Firefox zieht Schaltflächen nicht zuverlässig
+        var tool = el('span', {
+            className: 'tpd-tool' + (used ? ' is-used' : '') + (available ? '' : ' is-off'), draggable: 'true', tabindex: '0', role: 'button', 'aria-pressed': String(!!used), 'data-id': id, title: title,
+            onclick: function () { self.add(id); },
+            onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.add(id); } }
+        }, item.icon ? this.iconOf(id) : null, el('span', { text: item.label }), used ? el('i', { className: 'rex-icon fa-check tpd-check', 'aria-hidden': 'true' }) : null);
+        tool.addEventListener('dragstart', function (e) {
+            self.drag = { id: id };
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('text/plain', id);
+        });
+        tool.addEventListener('dragend', function () { self.drag = null; });
+        return tool;
     };
 
     // ---- Plugins
 
     Designer.prototype.renderPlugins = function () {
         var self = this, active = this.plugins(), options = rex.tinymceProfileOptions || {};
-        var needed = {};
-        this.rows.forEach(function (row) { row.forEach(function (group) { group.forEach(function (id) { var p = self.pluginOf(id); if (p) { needed[p] = true; } }); }); });
-        var all = Array.from(new Set((options.plugins || []).concat(active))).sort();
-        replace(this.pluginsEl, all.map(function (name) {
-            var isFor = (options.for_plugins || []).indexOf(name) !== -1, isAddon = (options.addon_plugins || []).indexOf(name) !== -1;
-            return el('label', { className: 'tpd-plugin' + (needed[name] ? ' is-needed' : '') },
-                el('input', {
-                    type: 'checkbox', checked: active.indexOf(name) !== -1, onchange: function () {
-                        var list = self.plugins().filter(function (p) { return p !== name; });
-                        if (this.checked) { list.push(name); }
-                        if (!self.writePlugins(list)) { this.checked = !this.checked; return; }
-                        self.lastSource = self.source();
-                        self.render();
-                        self.previewLater();
-                    }
-                }), ' ' + name, isFor || isAddon ? el('span', { className: 'tpd-badge' + (isAddon ? ' tpd-badge--addon' : ''), text: isAddon ? 'AddOn' : 'FOR' }) : null,
-                needed[name] ? el('small', { text: t('needed') }) : null);
-        }));
+        var needed = {}, provides = {};
+        this.rows.forEach(function (row) {
+            row.forEach(function (group) {
+                group.forEach(function (id) {
+                    var by = self.ownersOf(id).filter(function (p) { return active.indexOf(p) !== -1; });
+                    if (by.length === 1) { needed[by[0]] = true; }
+                });
+            });
+        });
+        Object.keys(this.catalog).forEach(function (id) {
+            if (CONTEXT_ONLY.test(id) && !KEEP[id]) { return; }
+            self.ownersOf(id).forEach(function (p) { (provides[p] = provides[p] || []).push(id); });
+        });
+        var groups = { core: [], for: [], addon: [] };
+        Array.from(new Set((options.plugins || []).concat(active))).sort().forEach(function (name) {
+            var text = (name + ' ' + (provides[name] || []).map(function (id) { return self.labelOf(id); }).join(' ')).toLowerCase();
+            if (self.pluginFilter && text.indexOf(self.pluginFilter) === -1) { return; }
+            groups[(options.addon_plugins || []).indexOf(name) !== -1 ? 'addon' : (options.for_plugins || []).indexOf(name) !== -1 ? 'for' : 'core'].push(name);
+        });
+        var focused = this.pluginsEl.contains(document.activeElement) ? document.activeElement.value : '';
+        var sections = ['core', 'for', 'addon'].filter(function (g) { return groups[g].length; }).map(function (g) {
+            return el('div', {}, el('h4', { text: t('plugins_' + g) }), el('div', { className: 'tpd-plugin-list' }, groups[g].map(function (name) {
+                var tools = provides[name] || [];
+                return el('label', { className: 'tpd-plugin' },
+                    el('input', { type: 'checkbox', value: name, checked: active.indexOf(name) !== -1, onchange: function () { self.togglePlugin(name, this.checked); } }),
+                    el('span', { className: 'tpd-plugin-name', text: name }),
+                    needed[name] ? el('small', { text: t('needed') }) : null,
+                    el('span', { className: 'tpd-plugin-tools', title: tools.map(function (id) { return self.labelOf(id); }).join(', ') },
+                        tools.filter(function (id) { return self.catalog[id].icon; }).map(function (id) { return self.iconOf(id); })));
+            })));
+        });
+        replace(this.pluginsEl, sections.length ? sections : [el('p', { className: 'tpd-empty', text: t('no_hits') })]);
+        if (focused) { var box = Array.from(this.pluginsEl.querySelectorAll('input')).filter(function (i) { return i.value === focused; })[0]; if (box) { box.focus({ preventScroll: true }); } }
     };
 
     // ---- Einstellungen
@@ -590,7 +881,6 @@
         // code = null entfernt die Eigenschaft (Vorgabe von TinyMCE)
         var apply = function (key, code) {
             if (self.write(key, code)) {
-                self.lastSource = self.source();
                 self.message('');
                 self.previewLater();
             } else {
@@ -654,6 +944,9 @@
 
     Designer.prototype.previewLater = function () {
         clearTimeout(this.previewTimer);
+        // im Reiter „Code“ ist die Vorschau unsichtbar: beim Zurückwechseln aufbauen
+        this.previewDirty = this.tab === 'code';
+        if (this.previewDirty) { return; }
         var self = this;
         this.previewTimer = setTimeout(function () { self.preview(); }, 350);
     };

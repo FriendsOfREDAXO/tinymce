@@ -511,6 +511,8 @@ class Assets
                 'set_menubar', 'set_statusbar', 'set_toolbar_sticky', 'set_browser_spellcheck', 'set_paste_as_text',
                 'set_object_resizing', 'set_headings', 'heading', 'paragraph', 'preformatted', 'set_table',
                 'table_cellspacing', 'table_cellpadding', 'table_borderwidth', 'table_caption', 'sample',
+                'tab_functions', 'tab_toolbar', 'tab_code', 'code_hint', 'assistant_hint', 'open_tools', 'close', 'all', 'target',
+                'no_hits', 'removed', 'filter_plugins', 'plugins_core', 'plugins_for', 'plugins_addon', 'plugin_removed', 'undo', 'undone',
             ] as $key) {
                 $designerI18n[$key] = \rex_i18n::rawMsg('tinymce_designer_' . $key);
             }

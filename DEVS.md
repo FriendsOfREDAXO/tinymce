@@ -126,6 +126,8 @@ Programmatische Variante ohne JSON-Datei:
 | `assets/scripts/profile_designer.js` | Oberfläche. Die Werkzeuge liest ein unsichtbarer Editor mit allen Plugins aus `editor.ui.registry`; beim Start jedes Plugins wird mitgeschrieben, welche Schaltflächen es anmeldet |
 | `assets/css/profile_designer.css` | Gestaltung, hell und dunkel |
 
+Der Designer verteilt sich auf drei Reiter; der Reiter „Code“ nimmt das vorhandene Formularfeld samt Profil-Assistent auf. Welche Plugins ein Werkzeug bereitstellen, liefert `ownersOf()`; Ausnahmen stehen in `CORE_PLUGIN`, Abhängigkeiten zwischen Plugins in `REQUIRES`. `commit()` schreibt mehrere Eigenschaften ganz oder gar nicht. Die klebenden Bereiche richten sich nach `--tpd-top`, der Unterkante des REDAXO-Kopfes.
+
 Die Vorschau läuft über `tiny_init()` mit einem temporären Eintrag in `tinyprofiles` – sie verhält sich also wie ein Editor im Backend. Werkzeuge anderer AddOns erscheinen von selbst, sobald ihr Plugin über `PluginRegistry::addPlugin()` angemeldet ist.
 
 ## `ProfileHelper`-API
