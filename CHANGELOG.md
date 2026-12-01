@@ -38,6 +38,12 @@ Version 8.19.0
 * **Attribute gingen beim Speichern verloren (#191):** `for_video`, `for_footnotes`, `for_toc` und `phonelink` ersetzten Schema-Regeln von TinyMCE, statt sie zu ergänzen. Betroffen waren `img` (`width`, `height`, `style`, `title`), `div` und `nav` (`id`, `title`), `a` (`id`, `download`, `hreflang`), `li` (`class`, `style`, `value`) und `sup` (`title`). Neuer gemeinsamer Helfer `custom_plugins_shared/schema.ts` (`extendElement()`).
 * **Snippets ließen sich nicht einfügen (#196):** `e.dom.cloneNode is not a function`.
 
+### CI
+
+* rexstan nutzt einen eigenen MariaDB-Container (das Runner-Image bringt kein MySQL mehr mit).
+* Das wöchentliche Vendor-Update scheiterte seit Oktober am Plugin-Build (`markdown-it` fehlte) und installiert jetzt auch die Abhängigkeiten der Plugins.
+* Neuer Job „Build“ prüft Vendor- und Plugin-Build in jedem PR; Actions auf Node-24-Versionen aktualisiert.
+
 Version 8.18.1
 --------------
 
