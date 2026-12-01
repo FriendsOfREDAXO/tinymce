@@ -586,7 +586,8 @@ function importCke5Images(editor: Editor, root: ParentNode, cfg: Cke5ImportConfi
       }
     }
 
-    if (figure.classList.length > 0 || figure.style.width) {
+    // Nur Bilder mit eigener Breite füllen ihre figure – ohne Breite bleibt die natürliche Größe
+    if (width) {
       applyImgFullWidth(img, cfg.fullWidthClass);
     }
     if (img.classList.length === 0) img.removeAttribute('class');

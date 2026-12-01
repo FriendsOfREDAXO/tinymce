@@ -50,6 +50,25 @@ const DEFAULT_MAX = 4;
 const DEFAULT_TITLE = 'Inhalt';
 const DEFAULT_ORDERED = true;
 
+/** Vorgaben des Profils (toc_depth, toc_header, toc_class) für neu eingefügte Verzeichnisse */
+interface TocDefaults {
+    max: number;
+    titleTag: string;
+    className: string;
+}
+
+const TITLE_TAGS = ['p', 'div', 'strong', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
+function readDefaults(editor: any): TocDefaults {
+    const depth = Number(editor.options.get('toc_depth')) || DEFAULT_MAX;
+    const tag = String(editor.options.get('toc_header') || 'p').toLowerCase();
+    return {
+        max: Math.max(1, Math.min(6, depth)),
+        titleTag: TITLE_TAGS.includes(tag) ? tag : 'p',
+        className: String(editor.options.get('toc_class') || '').trim(),
+    };
+}
+
 interface TocHeading {
     level: number;
     text: string;
@@ -92,9 +111,10 @@ function slugify(raw: string): string {
         .substring(0, 80) || 'abschnitt';
 }
 
-function readSettings(toc: HTMLElement | null): TocSettings {
+function readSettings(toc: HTMLElement | null, defaults?: TocDefaults): TocSettings {
     if (!toc) {
-        return { min: DEFAULT_MIN, max: DEFAULT_MAX, title: DEFAULT_TITLE, ordered: DEFAULT_ORDERED };
+        const max = defaults?.max ?? DEFAULT_MAX;
+        return { min: Math.min(DEFAULT_MIN, max), max, title: DEFAULT_TITLE, ordered: DEFAULT_ORDERED };
     }
     const min = parseInt(toc.getAttribute(DATA_MIN) ?? String(DEFAULT_MIN), 10) || DEFAULT_MIN;
     const max = parseInt(toc.getAttribute(DATA_MAX) ?? String(DEFAULT_MAX), 10) || DEFAULT_MAX;
@@ -148,10 +168,10 @@ function collectHeadings(editor: any, settings: TocSettings): TocHeading[] {
     return out;
 }
 
-function renderTocInner(doc: Document, headings: TocHeading[], settings: TocSettings): DocumentFragment {
+function renderTocInner(doc: Document, headings: TocHeading[], settings: TocSettings, titleTag: string): DocumentFragment {
     const frag = doc.createDocumentFragment();
 
-    const title = doc.createElement('p');
+    const title = doc.createElement(titleTag);
     title.className = TOC_TITLE_CLASS;
     title.setAttribute('contenteditable', 'false');
     title.textContent = settings.title || DEFAULT_TITLE;
@@ -235,10 +255,13 @@ function renderToc(editor: any, toc: HTMLElement, settings: TocSettings): void {
     const doc = editor.getDoc() as Document;
     const headings = collectHeadings(editor, settings);
     toc.setAttribute('contenteditable', 'false');
-    toc.className = TOC_CLASS;
+    toc.classList.add(TOC_CLASS);
     writeSettings(toc, settings);
+    // Titel-Element eines vorhandenen Verzeichnisses behalten
+    const oldTitle = toc.querySelector('.' + TOC_TITLE_CLASS);
+    const titleTag = oldTitle ? oldTitle.nodeName.toLowerCase() : readDefaults(editor).titleTag;
     while (toc.firstChild) toc.removeChild(toc.firstChild);
-    toc.appendChild(renderTocInner(doc, headings, settings));
+    toc.appendChild(renderTocInner(doc, headings, settings, titleTag));
 }
 
 function syncToc(editor: any): void {
@@ -252,8 +275,9 @@ function insertToc(editor: any, settings: TocSettings): void {
     const doc = editor.getDoc() as Document;
     let toc = getToc(editor);
     if (!toc) {
+        const extraClass = readDefaults(editor).className;
         toc = doc.createElement('nav');
-        toc.className = TOC_CLASS;
+        toc.className = extraClass ? TOC_CLASS + ' ' + extraClass : TOC_CLASS;
         editor.selection.setNode(toc);
         // setNode ersetzt die Selection – wir holen das Element neu aus dem Body,
         // falls TinyMCE es geklont hat.
@@ -266,7 +290,7 @@ function insertToc(editor: any, settings: TocSettings): void {
 
 function openSettingsDialog(editor: any): void {
     const toc = getToc(editor);
-    const current = readSettings(toc);
+    const current = readSettings(toc, readDefaults(editor));
     editor.windowManager.open({
         title: 'Inhaltsverzeichnis',
         size: 'normal',
@@ -342,6 +366,10 @@ function openSettingsDialog(editor: any): void {
 
 const Plugin = (): void => {
     tinymce.PluginManager.add('for_toc', (editor: any) => {
+        editor.options.register('toc_depth', { processor: 'number', default: DEFAULT_MAX });
+        editor.options.register('toc_header', { processor: 'string', default: 'p' });
+        editor.options.register('toc_class', { processor: 'string', default: '' });
+
         editor.addCommand('forTocInsert', () => {
             const existing = getToc(editor);
             if (existing) {

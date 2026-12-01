@@ -45,6 +45,7 @@ Dazu kommen REDAXO-spezifische Helfer wie das Linken auf YForm-Datensätze (`lin
 - **Medien:** `for_images`, `for_oembed`, `for_video`, `mediapaste`
 - **Struktur:** `for_toc`, `for_footnote`
 - **Listen & Embed:** `for_checklist`, `for_htmlembed`, `for_markdown`
+- **Links:** `for_linkoptions` (Schalter wie CKE5-Link-Decorators)
 - **Sprache & Typografie:** `for_chars_symbols`, `for_abbr`, `quote`, `phonelink`
 - **REDAXO-Integration:** `snippets`, `link_yform`
 - **Paste-Pipeline:** `cleanpaste`, `mediapaste`
@@ -187,7 +188,7 @@ Vier nicht-invasive Korrekturen, pro Profil aktivierbar:
 | `for_layout_rules_no_images_in_headings` | Bilder aus `h1`–`h6` davor platzieren |
 | `for_layout_rules_collapse_empty_paragraphs` | ≥ 2 leere `<p>` → `<div>` mit Clear-Klasse |
 | `for_layout_rules_convert_lines_to_hr` | `----` in `<p>` → `<hr>` mit Klasse |
-| (implizit) | Leere `<p>` am Anfang/Ende entfernen |
+| `for_layout_rules_clear_empty_paragraphs` | Leere `<p>` am Anfang/Ende entfernen |
 
 Default-Klassen: `uk-margin` (Clear) und `uk-divider-icon` (HR) – pro Profil überschreibbar.
 

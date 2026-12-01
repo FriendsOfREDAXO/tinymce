@@ -21,6 +21,7 @@
     "build:staging": "pnpm run vendor:build && pnpm run plugins:build -- --staging",
     "build:sync": "node ./scripts/sync-build-to-assets.js",
     "build": "pnpm run build:staging && pnpm run build:sync && pnpm run build:verify",
+    "test": "node ./scripts/test-profile-source.js",
     "clean-plugins": "node ./scripts/build-plugins.js --clean",
     "clean-build": "node ./scripts/clean-build.js"
   }

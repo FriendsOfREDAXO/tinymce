@@ -985,22 +985,24 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
     var panelsByEditor = new WeakMap();
 
     function buildPanel(editor) {
+        var emoji = editor.getParam('for_chars_symbols_disable_emoticons') !== true;
+        var activeTabs = TABS.filter(function (t) { return emoji || t.id !== 'emoji'; });
         var root = document.createElement('div');
         root.className = 'fcs-panel';
         root.setAttribute('role', 'dialog');
-        root.setAttribute('aria-label', 'Zeichen, Symbole & Emoji');
+        root.setAttribute('aria-label', emoji ? 'Zeichen, Symbole & Emoji' : 'Zeichen & Symbole');
 
-        var tabsHtml = TABS.map(function (t, i) {
+        var tabsHtml = activeTabs.map(function (t, i) {
             return '<button type="button" class="fcs-panel__tab' + (i === 0 ? ' is-active' : '') + '" data-fcs-tab="' + t.id + '">' + esc(t.title) + '</button>';
         }).join('');
 
-        var panesHtml = TABS.map(function (t, i) {
+        var panesHtml = activeTabs.map(function (t, i) {
             return '<div class="fcs-panel__pane' + (i === 0 ? ' is-active' : '') + '" data-fcs-pane="' + t.id + '">' + t.render() + '</div>';
         }).join('');
 
         root.innerHTML = ''
             + '<div class="fcs-panel__head" data-fcs-drag>'
-            +   '<span class="fcs-panel__title">Zeichen, Symbole &amp; Emoji</span>'
+            +   '<span class="fcs-panel__title">' + (emoji ? 'Zeichen, Symbole &amp; Emoji' : 'Zeichen &amp; Symbole') + '</span>'
             +   '<button type="button" class="fcs-panel__close" data-fcs-close aria-label="Schließen">×</button>'
             + '</div>'
             + '<div class="fcs-panel__tabs" role="tablist">' + tabsHtml + '</div>'

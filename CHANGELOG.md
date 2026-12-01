@@ -1,6 +1,49 @@
 Changelog
 =========
 
+Version 8.20.0-beta2
+--------------------
+
+### Features
+
+* **Neues Plugin `for_linkoptions`:** Schalter am Link, z. B. „Als Button darstellen“ oder „Herunterladbar“ – Ersatz für die Link-Decorators von CKEditor 5, deren Definition unverändert übernommen werden kann (`for_link_options`, siehe `FOR_PLUGINS.md`).
+* Profil-Option `keep_empty_paragraphs: true`: leere Absätze am Anfang und Ende bleiben beim Laden und Speichern erhalten (Standard wie bisher: werden entfernt).
+
+### Fixes
+
+* **Browser fror beim Speichern ein:** Das Entfernen leerer Absätze am Ende brauchte bei vielen leeren Absätzen mitten im Text exponentiell lange.
+* **`for_oembed`: Videos gingen beim Laden verloren** – `<oembed>` war nicht im Schema freigegeben, TinyMCE entfernte das Element. Betroffen waren auch Videos, die mit dem Plugin selbst eingefügt und später erneut bearbeitet wurden.
+* **`for_images`: CKE5-Bilder ohne Breite** erhielten `width:100%`. Jetzt nur noch Bilder mit eigener Breite.
+
+Version 8.20.0-beta1
+--------------------
+
+### Features
+
+* **Visueller Profil-Designer** auf der Profilseite:
+  * Drei Reiter: **Funktionen & Einstellungen**, **Toolbar**, **Code** (Profiltext und Profil-Assistent). Neben den ersten beiden läuft die Live-Vorschau mit dem echten Editor samt Style-Sets, CSS und `setup` des Profils.
+  * Toolbar aus Zeilen und Gruppen mit den echten Editor-Icons – per Ziehen, Klick oder Tastatur (Alt + ←/→, Entf) zusammenstellen.
+  * Werkzeugkasten als einblendbares Feld am unteren Rand, mit Bereichen und Suche. Er wird aus dem installierten Editor gelesen und ist damit immer vollständig, auch für Plugins anderer AddOns.
+  * Plugins und Toolbar bleiben stimmig: Hinzugefügte Werkzeuge schalten ihr Plugin ein, ein ausgeschaltetes Plugin nimmt seine Werkzeuge aus Toolbar, Schnellleisten und Kontextmenü mit – mit „Rückgängig“. Stellt ein anderes aktives Plugin das Werkzeug bereit, bleibt es stehen.
+  * Alle Leisten an einer Stelle: Haupt-Toolbar, Quickbars (Textauswahl, leere Zeile, Bild), Tabellen-Leiste, Kontextmenü und das Menü „Einfügen“ – einzeln ein- und ausschaltbar, auf die Vorgabe rücksetzbar.
+  * Alle Einstellungen des Profil-Assistenten als Formular, dazu Überschriften-Ebenen, Einfügen als Text und die Felder im Tabellen-Dialog (neu in TinyMCE 8.11). Eigene Werte aus dem Code werden angezeigt, aber nicht überschrieben.
+  * Vorlagen „Minimal“, „Standard“, „Umfangreich“.
+* Der Designer ändert **nur die betroffenen Eigenschaften** im Profiltext. Kommentare, Funktionen (`setup`, Callbacks) und eigene Optionen bleiben Zeichen für Zeichen erhalten; jede Änderung wird vorher geprüft. Profil-Assistent und Textfeld bleiben wie bisher und werden abgeglichen.
+
+* **`for_a11y` erweitert** – 18 neue Prüfungen, u. a. Farbkontrast, Links ohne Ziel, fehlende Sprungziele, nichtssagende alt-Texte, Untertitel und Autoplay, leere Kopfzellen, Abkürzungen, Unterstreichung, Blocksatz, doppelte IDs. Fast jeder Befund hat einen Quickfix (z. B. Alt-Text-Dialog, Kopfzeile setzen, Ebene anpassen). Regeln im Profil-Designer einzeln abschaltbar. Panel per Tastatur bedienbar.
+
+### Fixes
+
+* **`for_a11y`: Quickfixes konnten Inhalte verlieren** – „Leere Absätze entfernen“ löschte Absätze, die nur ein Bild enthielten; „In Liste umwandeln“ hielt „3. März“ oder „z. B.“ für Listenpunkte und entfernte den Anfang; Links und Formatierungen gingen beim Umwandeln verloren. Behoben, und jeder Quickfix ist jetzt mit Rückgängig umkehrbar.
+* `for_a11y`: Fehlalarme beseitigt (Vorschaubilder von Videos, Inhaltsverzeichnis, Fußnoten, `scope` bei einfacher Kopfzeile, fette Tabellenzellen, Überschriften mit beschriebenem Bild); Markierungen gelangen nicht mehr in den gespeicherten Inhalt; Ignoriertes bleibt nach einem Quickfix ignoriert.
+* **Layout-Regeln** (`for_layout_rules_*`) waren im Profil-Assistenten und in der Doku vorhanden, wurden aber nie ausgeführt. Jetzt greifen sie – beim Einfügen und beim Speichern bearbeiteter Texte; nur geöffnete Texte bleiben unverändert. Ohne Eintrag im Profil ist jede Regel aus. **Bitte prüfen:** Profile, in denen die Regeln schon standen, wenden sie ab jetzt an.
+* **`for_chars_symbols_disable_emoticons`** wirkt wieder (seit 8.7.0 ohne Funktion).
+* **`toc_depth`, `toc_header`, `toc_class`** werden von `for_toc` für neu eingefügte Verzeichnisse übernommen; vorhandene behalten ihre Einstellungen. `toc_depth` ist die letzte Ebene (3 = bis h3).
+* `contextmenu: false` bzw. leer schaltet das Kontextmenü auch dann ab, wenn Style-Sets aktiv sind.
+* „Toolbar automatisch ausblenden“ als Option `toolbar_autohide: true` statt Code in `setup`.
+* `for_a11y` hat ein eigenes Icon (Figur im gefüllten Kreis) – vorher war es dasselbe wie „Alt-Text bearbeiten“.
+* Der Profil-Assistent überschreibt eine eigene `quickbars_insert_toolbar` nicht mehr.
+
 Version 8.19.0
 --------------
 

@@ -1,0 +1,3 @@
+/* Profil-Option toolbar_autohide: Kopf und Fuß des Editors nur bei Fokus oder Hover */
+.tmce-autohide .tox-editor-header, .tmce-autohide .tox-statusbar { max-height: 0; overflow: hidden; opacity: 0; padding-top: 0 !important; padding-bottom: 0 !important; border: 0 !important; transition: max-height .15s ease, opacity .15s ease; }
+.tmce-autohide:focus-within .tox-editor-header, .tmce-autohide:hover .tox-editor-header, .tmce-autohide:focus-within .tox-statusbar, .tmce-autohide:hover .tox-statusbar { max-height: 400px; opacity: 1; padding-top: revert !important; padding-bottom: revert !important; border: revert !important; }

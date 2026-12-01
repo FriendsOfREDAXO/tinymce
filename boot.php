@@ -30,6 +30,7 @@ if (rex::isBackend() && is_object(rex::getUser())) {
         'for_markdown' => ['for_markdown/plugin.min.js', ['for_markdown_paste']],
         'for_chars_symbols' => ['for_chars_symbols/plugin.min.js', ['for_chars_symbols']],
         'for_abbr' => ['for_abbr/plugin.min.js', ['for_abbr']],
+        'for_linkoptions' => ['for_linkoptions/plugin.min.js', ['for_linkoptions']],
         'for_images' => [
             'for_images/plugin.min.js',
             ['imagewidthdialog', 'imagewidth', 'for_imagealignleft', 'for_imagealigncenter', 'for_imagealignright', 'for_imagealignnone', 'imageeffect', 'imagealt', 'imagecaption', 'imageshowpool', 'imageswappool'],
