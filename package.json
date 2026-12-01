@@ -5,8 +5,8 @@
     "custom_plugins/*"
   ],
   "dependencies": {
-    "tinymce": "^8.9.3",
-    "tinymce-i18n": "^26.9.28"
+    "tinymce": "^8.11.0",
+    "tinymce-i18n": "^26.11.2"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

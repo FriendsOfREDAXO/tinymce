@@ -26,6 +26,8 @@
  *    </div>
  * ================================================================== */
 
+import { extendElement } from '../../../../../custom_plugins_shared/schema';
+
 declare const tinymce: any;
 
 const SECTION_CLASS = 'for-footnotes';
@@ -288,9 +290,13 @@ const Plugin = (): void => {
         });
 
         const syncAndResize = (): void => {
+            // Ohne Fußnoten gibt es nichts zu tun – und der Cursor darf nicht in den Editor springen:
+            // diese Funktion läuft auch beim Laden (SetContent), execCommand setzt sonst den Fokus.
+            const body = getBody(editor);
+            if (!body || !body.querySelector('sup.' + REF_CLASS + ', div.' + SECTION_CLASS)) return;
             syncFootnotes(editor);
             editor.nodeChanged();
-            editor.execCommand?.('mceAutoResize');
+            editor.execCommand?.('mceAutoResize', false, undefined, { skip_focus: true });
             editor.dispatch?.('ResizeEditor');
         };
 
@@ -320,16 +326,11 @@ const Plugin = (): void => {
         });
 
         editor.on('PreInit', () => {
-            // Wichtig: span hier NICHT auf [class] reduzieren, sonst werden Color-/Style-Attribute beim
-            // Serialisieren entfernt. Wir erweitern das Schema additiv und lassen globale span-Regeln
-            // (siehe base.js) unangetastet, indem wir die volle, sichere Attributliste verwenden.
-            editor.schema.addValidElements(
-                'sup[class|id|' + DATA_ATTR + '|contenteditable],' +
-                'div[class],' +
-                'a[class|href|title|target|rel|contenteditable|data-mce-href|data-phone-locked|data-phone-number],' +
-                'li[id|' + DATA_ATTR + '],' +
-                'span[class|style|title|id|lang|dir|data-mce-*]'
-            );
+            // Nur ergänzen: addValidElements() würde die Regeln ersetzen und z. B. id/style an div, download an
+            // Links oder class an Listenpunkten beim Speichern entfernen.
+            extendElement(editor.schema, 'sup', [DATA_ATTR, 'contenteditable']);
+            extendElement(editor.schema, 'a', ['contenteditable', 'data-mce-href']);
+            extendElement(editor.schema, 'li', [DATA_ATTR]);
         });
 
         editor.on('click', (e: MouseEvent) => {

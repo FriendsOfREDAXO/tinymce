@@ -21,6 +21,8 @@
  *  Commands: forVideoInsert, forVideoEdit
  * ================================================================== */
 
+import { extendElement } from '../../../../../custom_plugins_shared/schema';
+
 declare const tinymce: any;
 
 interface Preset { label: string; value: string; }
@@ -645,18 +647,16 @@ const Plugin = (): void => {
         // --- Schema: figure, video, source, img, div, button, svg/path/rect, span ---
         editor.on('PreInit', () => {
             const schema = editor.schema;
-            schema.addValidElements('figure[class|contenteditable|data-for-video-src|data-for-video-poster|data-for-video-track-src|data-for-video-track-lang|data-for-video-track-label|data-for-video-controls|data-for-video-autoplay|data-for-video-loop|data-for-video-muted|data-for-video-playsinline|data-for-video-decorative|data-for-video-active|aria-hidden|role]');
-            schema.addValidElements('video[src|poster|controls|autoplay|loop|muted|playsinline|preload|width|height|crossorigin]');
-            schema.addValidElements('source[src|type]');
-            schema.addValidElements('track[kind|src|srclang|label|default]');
-            schema.addValidElements('div[class|style|data-for-video-toolbar]');
-            // span nicht reduzieren – sonst verlieren forecolor/backcolor und inline-Styles ihre Attribute.
-            schema.addValidElements('span[class|style|title|id|lang|dir|data-mce-*]');
-            schema.addValidElements('button[type|class|title|aria-label|data-for-video-stop|data-for-video-select]');
-            schema.addValidElements('img[class|src|alt|loading|referrerpolicy|draggable]');
-            schema.addValidElements('svg[viewBox|width|height|xmlns|focusable|aria-hidden]');
-            schema.addValidElements('path[d|fill|fill-opacity|stroke|stroke-width]');
-            schema.addValidElements('rect[x|y|width|height|rx|ry|fill|stroke|stroke-width]');
+            extendElement(schema, 'figure', ['class', 'contenteditable', 'data-for-video-src', 'data-for-video-poster', 'data-for-video-track-src', 'data-for-video-track-lang', 'data-for-video-track-label', 'data-for-video-controls', 'data-for-video-autoplay', 'data-for-video-loop', 'data-for-video-muted', 'data-for-video-playsinline', 'data-for-video-decorative', 'data-for-video-active', 'aria-hidden', 'role']);
+            extendElement(schema, 'video', ['src', 'poster', 'controls', 'autoplay', 'loop', 'muted', 'playsinline', 'preload', 'width', 'height', 'crossorigin']);
+            extendElement(schema, 'source', ['src', 'type']);
+            extendElement(schema, 'track', ['kind', 'src', 'srclang', 'label', 'default']);
+            extendElement(schema, 'div', ['class', 'style', 'data-for-video-toolbar']);
+            extendElement(schema, 'button', ['type', 'class', 'title', 'aria-label', 'data-for-video-stop', 'data-for-video-select']);
+            extendElement(schema, 'img', ['referrerpolicy']);
+            extendElement(schema, 'svg', ['viewBox', 'width', 'height', 'xmlns', 'focusable', 'aria-hidden']);
+            extendElement(schema, 'path', ['d', 'fill', 'fill-opacity', 'stroke', 'stroke-width']);
+            extendElement(schema, 'rect', ['x', 'y', 'width', 'height', 'rx', 'ry', 'fill', 'stroke', 'stroke-width']);
             schema.addValidChildren('+figure[video|div|a]');
             schema.addValidChildren('+video[source|a|track]');
             schema.addValidChildren('+div[video|div|svg|img|span|button]');

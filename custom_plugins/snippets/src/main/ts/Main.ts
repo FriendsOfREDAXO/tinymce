@@ -30,7 +30,8 @@ const setup = (editor: any, url: string): void => {
               // Sanitize snippet content against the editor's schema before
               // insertion to strip script tags/handlers and prevent stored XSS
               // from snippets that may have been saved with malicious markup.
-              const sanitized = editor.serializer.serialize(editor.parser.parse(snippet.content));
+              // editor.serializer erwartet DOM-Knoten, hier liegt der Knotenbaum des Parsers vor (Issue #196)
+              const sanitized = tinymce.html.Serializer({}, editor.schema).serialize(editor.parser.parse(snippet.content));
               editor.insertContent(sanitized);
             }
           }));

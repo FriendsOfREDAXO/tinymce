@@ -30,6 +30,8 @@
  *  bleiben über Reloads erhalten (nur neue Headings bekommen IDs).
  * ================================================================== */
 
+import { extendElement } from '../../../../../custom_plugins_shared/schema';
+
 declare const tinymce: any;
 
 const TOC_CLASS = 'for-toc';
@@ -419,9 +421,7 @@ const Plugin = (): void => {
 
         editor.on('PreInit', () => {
             // nav Element registrieren, da es sonst weggestrippt werden koennte
-            editor.schema.addValidElements(
-                'nav[class|' + DATA_MIN + '|' + DATA_MAX + '|' + DATA_ORDERED + '|' + DATA_TITLE + '|contenteditable]'
-            );
+            extendElement(editor.schema, 'nav', ['class', DATA_MIN, DATA_MAX, DATA_ORDERED, DATA_TITLE, 'contenteditable']);
         });
 
         editor.on('click', (e: MouseEvent) => {
