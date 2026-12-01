@@ -23,6 +23,7 @@ Version 8.20.0
 * **`toc_depth`, `toc_header`, `toc_class`** werden von `for_toc` für neu eingefügte Verzeichnisse übernommen; vorhandene behalten ihre Einstellungen. `toc_depth` ist die letzte Ebene (3 = bis h3).
 * `contextmenu: false` bzw. leer schaltet das Kontextmenü auch dann ab, wenn Style-Sets aktiv sind.
 * „Toolbar automatisch ausblenden“ als Option `toolbar_autohide: true` statt Code in `setup`.
+* `for_a11y` hat ein eigenes Icon (Figur im Kreis) – vorher war es dasselbe wie „Alt-Text bearbeiten“.
 * Der Profil-Assistent überschreibt eine eigene `quickbars_insert_toolbar` nicht mehr.
 
 Version 8.19.0
