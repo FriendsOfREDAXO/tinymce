@@ -138,6 +138,8 @@
                     var name = id.charAt(0).toUpperCase() + id.slice(1);
                     menus[id] = { label: tinymce.translate(name) || name, text: '', icon: icons[id] || '', menu: true, context: true, contextOnly: true, plugins: menuOwners[id] || [] };
                 });
+                var a11y = editor.plugins.for_a11y;
+                if (a11y && typeof a11y.getRules === 'function') { menus.__a11y = a11y.getRules(); }
                 var id = editor.id;
                 setTimeout(function () { var e = tinymce.get(id); if (e) { e.remove(); } host.remove(); }, 0);
             } else {
@@ -224,6 +226,8 @@
         var self = this;
         loadCatalog(function (catalog, menus) {
             self.buttons = self.catalog = catalog;
+            self.a11yRules = menus.__a11y || [];
+            delete menus.__a11y;
             self.menus = menus;
             self.build();
             self.read();

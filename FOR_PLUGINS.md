@@ -455,10 +455,11 @@ Open-Source-Alternative zu TinyMCE Premium `a11ychecker`.
 - Schwebendes, **verschiebbares Befund-Panel** (kein Modal, kein Backdrop) – Editor bleibt sichtbar und bedienbar.
 - Geführter Workflow: ein Befund nach dem anderen, Navigation per **◀ / ▶**.
 - Pro Befund: **Ignorieren** / **Element bearbeiten** / **Neu prüfen**.
-- **Quickfix-Buttons:** Für viele Befunde (Fake-Listen, leere Absätze, generische Linktexte, fette Pseudo-Überschriften, zu viele Leerzeichen, Alt-Text fehlt) gibt es einen Auto-Fix bzw. einen passenden Editor-Dialog.
-- **Modularer Aufbau:** Jeder Befundtyp kann einen eigenen Quickfix-Handler registrieren. Eigene Autofix-Strategien lassen sich einfach ergänzen.
+- **Quickfix-Buttons:** Für fast alle Befunde gibt es einen Auto-Fix oder einen passenden Dialog. Jeder ist mit Rückgängig umkehrbar; Links und Formatierungen bleiben erhalten.
+- **Aufbau:** Regeln in `rules.ts`, Quickfixes in `quickfixes.ts`.
 - Marker im Editor: rot = Fehler, orange = Warnung, blau-gestrichelt = Hinweis.
-- **Regeln** (einzeln abschaltbar via `a11y_rules`): u. a. fehlendes `alt`, generische Link-Texte, leere/übersprungene Überschriften, Tabellen ohne `<th>`/`<caption>`, `<iframe>` ohne `title`, `target="_blank"` ohne Hinweis.
+- **43 Regeln** zu Bildern, Links, Überschriften, Text und Kontrast, Listen, Tabellen und Medien; abschaltbar im Profil-Designer oder via `a11y_rules: { 'text-underline': false }`.
+- **Kontrast** wird nur für im Text gesetzte Farben geprüft, gegen `a11y_content_background` (Vorgabe `#ffffff`) und `a11y_content_color` (`#222222`).
 
 **Public API:**
 

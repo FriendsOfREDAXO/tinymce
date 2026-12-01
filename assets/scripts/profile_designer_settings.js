@@ -60,10 +60,19 @@
         };
 
         var help = function (html) { return html ? el('p', { className: 'help-block', html: html }) : null; };
-        var field = function (label, input, hint) { return el('label', { className: 'tpd-field' }, el('span', { text: plain(label) }), input, help(hint)); };
-        var checkbox = function (label, checked, change, hint, disabled) {
-            return el('div', { className: 'tpd-option' }, el('label', { className: 'tpd-check-label' }, el('input', { type: 'checkbox', checked: checked, disabled: !!disabled, onchange: function () { change(this.checked, this); } }), ' ' + plain(label)), help(hint));
+        // Zeile: Beschriftung und Hilfe links, Feld rechts (wide = Feld darunter in voller Breite)
+        var field = function (label, input, hint, wide) {
+            return el('label', { className: 'tpd-setting tpd-field' + (wide ? ' tpd-setting--wide' : '') }, el('span', { className: 'tpd-setting-text' }, el('span', { text: plain(label) }), hint ? el('small', { html: hint }) : null), input);
         };
+        var checkbox = function (label, checked, change, hint, disabled) {
+            return el('label', { className: 'tpd-setting tpd-option' }, el('span', { className: 'tpd-setting-text' }, el('span', { text: plain(label) }), hint ? el('small', { html: hint }) : null),
+                el('input', { type: 'checkbox', className: 'tpd-switch', checked: checked, disabled: !!disabled, onchange: function () { change(this.checked, this); } }));
+        };
+        // kompakte Auswahl nebeneinander (H1 H2 …)
+        var pill = function (label, checked, change) {
+            return el('label', { className: 'tpd-pill' }, el('input', { type: 'checkbox', checked: checked, onchange: function () { change(this.checked); } }), ' ' + plain(label));
+        };
+        var pills = function (label, hint, items) { return el('div', { className: 'tpd-setting tpd-setting--wide' }, el('span', { className: 'tpd-setting-text' }, el('span', { text: plain(label) }), hint ? el('small', { html: hint }) : null), el('div', { className: 'tpd-inline' }, items)); };
         // fallback = Vorgabe ohne Eintrag; dann wird die Eigenschaft entfernt
         var bool = function (key, label, fallback, hint) {
             return checkbox(label, cfg[key] === undefined ? fallback : !!cfg[key], function (value) { apply(key, value === fallback ? null : String(value)); }, hint);
@@ -130,8 +139,8 @@
         };
 
         var heading = function (label, hint) { return [el('h4', { text: plain(label) }), help(hint)]; };
-        var fields = function () { return el('div', { className: 'tpd-fields' }, [].slice.call(arguments)); };
-        var checks = function () { return el('div', { className: 'tpd-options' }, [].slice.call(arguments)); };
+        var fields = function () { return el('div', { className: 'tpd-list' }, [].slice.call(arguments)); };
+        var checks = fields;
         var needs = function (plugin) {
             return on(plugin) ? null : el('p', { className: 'tpd-needs' }, t('needs_plugin').replace('{0}', plugin) + ' ', el('button', { type: 'button', className: 'btn btn-link tpd-link', text: t('enable'), onclick: function () { designer.togglePlugin(plugin, true); } }));
         };
@@ -153,27 +162,30 @@
             var code = setup ? source.slice(setup.valueStart, setup.valueEnd) : '';
             if (LEGACY_AUTOHIDE.test(code)) { apply('setup', code.replace(LEGACY_AUTOHIDE, '')); }
             designer.renderSettings();
-        }, a('auto_hide_toolbar_help'));
+        }, t('opt_auto_hide_toolbar_help'));
         var view = section('view', 'fa-window-maximize', a('common_settings'),
+            heading(t('opt_group_size')),
             fields(
-                select('toolbar_mode', a('toolbar_mode'), [['', t('mode_default')], ["'sliding'", a('toolbar_mode_sliding')], ["'floating'", a('toolbar_mode_floating')], ["'wrap'", a('toolbar_mode_wrap')], ["'scrolling'", a('toolbar_mode_scrolling')]], a('toolbar_mode_help')),
-                size('height', a('height'), 'px|pt|em|rem|cm|mm|in|pc', a('height_help'), '400'),
-                size('width', a('width'), 'px|pt|em|rem|%|vh|vw|cm|mm|in|pc', a('width_help'), 'auto'),
-                text('language', a('language'), '', 'de'),
-                select('resize', a('resize_handle'), [['', a('resize_vertical')], ['false', a('resize_off')], ["'both'", a('resize_both')]]),
-                number('min_height', a('min_height')), number('max_height', a('max_height'))),
-            checks(
-                checkbox(a('autoresize'), on('autoresize'), function (value) { designer.togglePlugin('autoresize', value); }, a('autoresize_help')),
-                bool('menubar', a('menubar'), true), bool('statusbar', t('set_statusbar'), true),
-                bool('toolbar_sticky', t('set_toolbar_sticky'), false), autohide));
+                checkbox(a('autoresize'), on('autoresize'), function (value) { designer.togglePlugin('autoresize', value); }, t('opt_help_autoresize')),
+                on('autoresize') ? null : size('height', a('height'), 'px|pt|em|rem|cm|mm|in|pc', t('opt_help_height'), '400'),
+                number('min_height', a('min_height')), number('max_height', a('max_height')),
+                size('width', a('width'), 'px|pt|em|rem|%|vh|vw|cm|mm|in|pc', t('opt_help_width'), 'auto'),
+                select('resize', a('resize_handle'), [['', a('resize_vertical')], ['false', a('resize_off')], ["'both'", a('resize_both')]])),
+            heading(t('opt_group_bars')),
+            fields(
+                select('toolbar_mode', a('toolbar_mode'), [['', t('mode_default')], ["'sliding'", a('toolbar_mode_sliding')], ["'floating'", a('toolbar_mode_floating')], ["'wrap'", a('toolbar_mode_wrap')], ["'scrolling'", a('toolbar_mode_scrolling')]], t('opt_help_toolbar_mode')),
+                bool('toolbar_sticky', t('set_toolbar_sticky'), false), autohide,
+                bool('menubar', a('menubar'), true), bool('statusbar', t('set_statusbar'), true)),
+            heading(t('opt_group_language')),
+            fields(text('language', a('language'), '', 'de')));
 
         // ---- Text
 
         var formats = typeof cfg.block_formats === 'string' ? cfg.block_formats.split(';').map(function (f) { return f.trim(); }).filter(Boolean) : null;
         var tag = function (f) { return f.split('=').pop().trim(); };
         var tags = formats ? formats.map(tag) : ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre'];
-        var headings = el('div', { className: 'tpd-inline' }, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map(function (h) {
-            return checkbox(h.toUpperCase(), tags.indexOf(h) !== -1, function (value) {
+        var headings = pills(t('set_headings'), '', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map(function (h) {
+            return pill(h.toUpperCase(), tags.indexOf(h) !== -1, function (value) {
                 var list = formats ? formats.slice() : tags.map(function (x) { return (x === 'p' ? t('paragraph') : x === 'pre' ? t('preformatted') : t('heading') + ' ' + x[1]) + '=' + x; });
                 list = list.filter(function (f) { return tag(f) !== h; });
                 if (value) {
@@ -194,7 +206,7 @@
         var textSection = section('text', 'fa-paragraph', t('section_text'),
             checks(bool('paste_as_text', t('set_paste_as_text'), false), bool('browser_spellcheck', t('set_browser_spellcheck'), false),
                 fixedList('codesample_languages', a('default_codesample_languages'), [['HTML/XML', 'markup'], ['JavaScript', 'javascript'], ['CSS', 'css'], ['PHP', 'php'], ['Ruby', 'ruby'], ['Python', 'python'], ['Java', 'java'], ['C', 'c'], ['C#', 'csharp'], ['C++', 'cpp']].map(function (l) { return { text: l[0], value: l[1] }; }))),
-            heading(t('set_headings')), headings,
+            headings,
             heading(a('content_langs'), a('content_langs_help')),
             table([{ key: 'title', label: a('content_langs_title'), required: true, placeholder: 'Deutsch' }, { key: 'code', label: a('content_langs_code'), required: true, placeholder: 'de' }, { key: 'customCode', label: a('content_langs_customcode') }], langs, function (list) {
                 apply('content_langs', list.length ? JSON.stringify(list.map(function (l) { var copy = Object.assign({}, l); if (!copy.customCode) { delete copy.customCode; } return copy; })) : null);
@@ -234,9 +246,9 @@
                 fixed('link_attributes_postprocess', a('link_noreferrer_label'), NOREFERRER, function (value) { return typeof value === 'function' && String(value).replace(/\s+/g, '') === NOREFERRER.replace(/\s+/g, ''); }),
                 fixed('link_default_protocol', a('link_default_https_label'), "'https'", function (value) { return value === 'https'; })),
             heading(a('url_encoding_options')),
-            checks(bool('relative_urls', a('relative_urls'), true), bool('remove_script_host', a('remove_script_host'), true), bool('convert_urls', a('convert_urls'), true, a('convert_urls_help'))),
+            checks(bool('relative_urls', a('relative_urls'), true), bool('remove_script_host', a('remove_script_host'), true), bool('convert_urls', a('convert_urls'), true, t('opt_convert_urls_help'))),
             fields(text('document_base_url', a('document_base_url'), '', '/'),
-                select('entity_encoding', a('entity_encoding'), [['', t('mode_default')], ["'raw'", 'raw'], ["'named'", 'named'], ["'numeric'", 'numeric']], a('entity_encoding_help'))),
+                select('entity_encoding', a('entity_encoding'), [['', t('mode_default')], ["'raw'", 'raw'], ["'named'", 'named'], ["'numeric'", 'numeric']], t('opt_entity_encoding_help'))),
             heading(a('link_yform_section')), needs('link_yform'),
             fields(field(t('opt_yform_title'), el('input', { type: 'text', className: 'form-control input-sm', value: yformTitle, onchange: function () { yformTitle = this.value.trim() || 'YForm'; if (complete().length) { saveYform(complete()); } } }))),
             table([{ key: 'title', label: t('opt_yform_label') }, { key: 'table', label: t('opt_yform_table'), required: true, placeholder: 'rex_…' }, { key: 'field', label: t('opt_yform_field'), required: true, placeholder: 'name' }, { key: 'url', label: t('opt_yform_url') }], yformRows, saveYform, [[t('opt_yform_add'), function (list) { list.push({}); }]]),
@@ -266,7 +278,7 @@
                     this.closest('.tpd-field').classList.toggle('has-error', !valid);
                     if (valid) { apply(key, parsed ? JSON.stringify(parsed) : null); }
                 }
-            }));
+            }), '', true);
         };
         var breakpoint = el('select', { className: 'form-control input-sm' }, [['', t('opt_all_viewports')], ['@s', 'UIkit @s (≥640px)'], ['@m', 'UIkit @m (≥960px)'], ['@l', 'UIkit @l (≥1200px)'], ['sm', 'Bootstrap sm (≥576px)'], ['md', 'Bootstrap md (≥768px)'], ['lg', 'Bootstrap lg (≥992px)']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
         breakpoint.value = designer.imageBreakpoint || '';
@@ -300,25 +312,27 @@
         var parts = ['cellspacing', 'cellpadding', 'borderwidth', 'caption'], raw = cfg.table_appearance_options, shown = {};
         parts.forEach(function (f) { shown[f] = raw === undefined || raw === true ? true : raw && typeof raw === 'object' ? raw[f] !== false : false; });
         var tableSection = section('table', 'fa-table', t('section_table'), needs('table'),
-            heading(t('set_table')), el('div', { className: 'tpd-inline' }, parts.map(function (f) {
-                return checkbox(t('table_' + f), shown[f], function (value) {
+            pills(t('set_table'), '', parts.map(function (f) {
+                return pill(t('table_' + f), shown[f], function (value) {
                     shown[f] = value;
                     var off = parts.filter(function (x) { return !shown[x]; });
                     apply('table_appearance_options', !off.length ? null : off.length === parts.length ? 'false' : '{ ' + off.map(function (x) { return x + ': false'; }).join(', ') + ' }');
                 });
             })),
-            heading(t('opt_table_tabs')), el('div', { className: 'tpd-inline' }, bool('table_advtab', a('table_advtab'), true), bool('table_row_advtab', a('table_row_advtab'), true), bool('table_cell_advtab', a('table_cell_advtab'), true)));
+            pills(t('opt_table_tabs'), '', ['table_advtab', 'table_row_advtab', 'table_cell_advtab'].map(function (key) {
+                return pill(a(key), cfg[key] === undefined ? true : !!cfg[key], function (value) { apply(key, value ? null : 'false'); });
+            })));
 
         // ---- Listen
 
         var styles = function (key, label, known) {
             var value = cfg[key], current = value === undefined ? known.slice() : (Array.isArray(value) ? value : String(value).split(',')).map(function (s) { return String(s).trim(); }).filter(Boolean);
-            return [el('h4', { text: label }), el('div', { className: 'tpd-inline' }, known.concat(current.filter(function (s) { return known.indexOf(s) === -1; })).map(function (s) {
-                return checkbox(s, current.indexOf(s) !== -1, function (checked) {
+            return pills(label, '', known.concat(current.filter(function (s) { return known.indexOf(s) === -1; })).map(function (s) {
+                return pill(s, current.indexOf(s) !== -1, function (checked) {
                     current = checked ? known.concat(current).filter(function (x, n, all) { return all.indexOf(x) === n && (x === s || current.indexOf(x) !== -1); }) : current.filter(function (x) { return x !== s; });
                     apply(key, current.join() === known.join() ? null : quote(current.join(',')));
                 });
-            }))];
+            }));
         };
         var listSection = section('list', 'fa-list-ol', a('list_style_options'), needs('advlist'), help(a('list_style_options_help')),
             styles('advlist_bullet_styles', a('list_bullet_styles'), BULLET_STYLES), styles('advlist_number_styles', a('list_number_styles'), NUMBER_STYLES));
@@ -335,7 +349,22 @@
         var tocSection = section('toc', 'fa-list-alt', a('toc_settings'), needs('for_toc'), help(t('opt_toc_hint')),
             fields(number('toc_depth', a('toc_depth'), 6), select('toc_header', a('toc_header_tag'), [['', 'p']].concat(['div', 'strong', 'h2', 'h3', 'h4', 'h5', 'h6'].map(function (x) { return [quote(x), x]; }))), text('toc_class', a('toc_class'))));
 
-        return [view, textSection, linkSection, colorSection, imageSection, tableSection, listSection, tocSection, layoutSection];
+        // ---- Barrierefreiheit: Regeln des Prüfers
+
+        var a11y = designer.a11yRules || [], off = cfg.a11y_rules && typeof cfg.a11y_rules === 'object' ? Object.assign({}, cfg.a11y_rules) : {};
+        var a11ySection = a11y.length ? section('a11y', 'fa-universal-access', t('opt_a11y'), needs('for_a11y'), help(t('opt_a11y_hint')),
+            ['error', 'warn', 'info'].map(function (severity) {
+                return [el('h4', { text: t('opt_a11y_' + severity) }), fields.apply(null, a11y.filter(function (r) { return r.severity === severity; }).map(function (r) {
+                    return checkbox(r.label, off[r.id] !== false, function (value) {
+                        if (value) { delete off[r.id]; } else { off[r.id] = false; }
+                        apply('a11y_rules', Object.keys(off).length ? JSON.stringify(off) : null);
+                    });
+                }))];
+            }).reduce(function (x, y) { return x.concat(y); }, []),
+            heading(t('opt_a11y_contrast'), t('opt_a11y_contrast_hint')),
+            fields(text('a11y_content_background', t('opt_a11y_background'), '', '#ffffff'), text('a11y_content_color', t('opt_a11y_color'), '', '#222222'))) : null;
+
+        return [view, textSection, linkSection, colorSection, imageSection, tableSection, listSection, tocSection, layoutSection, a11ySection];
     }
 
     global.TinyProfileSettings = { render: render };

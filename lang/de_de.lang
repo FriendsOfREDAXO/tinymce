@@ -557,3 +557,19 @@ tinymce_designer_opt_list_bullet_styles = Aufzählungen
 tinymce_designer_opt_toc_settings = Inhaltsverzeichnis
 tinymce_designer_opt_toc_hint = Vorgaben für neu eingefügte Verzeichnisse. Die Tiefe ist die letzte Ebene: 3 = bis h3. Vorhandene Verzeichnisse behalten ihre Einstellungen.
 tinymce_designer_opt_layout_hint = Die Regeln greifen beim Einfügen und beim Speichern bearbeiteter Texte; nur geöffnete Texte bleiben unverändert.
+tinymce_designer_opt_group_size = Größe
+tinymce_designer_opt_group_bars = Leisten
+tinymce_designer_opt_group_language = Sprache
+tinymce_designer_opt_help_autoresize = Zwischen Min- und Max-Höhe.
+tinymce_designer_opt_help_height = Pixel oder z. B. <code>30em</code>
+tinymce_designer_opt_help_width = Pixel oder z. B. <code>100%</code>; leer = volle Breite
+tinymce_designer_opt_help_toolbar_mode = Wenn nicht alle Werkzeuge in eine Zeile passen
+tinymce_designer_opt_a11y = Barrierefreiheits-Prüfung
+tinymce_designer_opt_a11y_hint = Was der Prüfer meldet. Er läuft nur auf Knopfdruck und ändert nichts von selbst.
+tinymce_designer_opt_a11y_error = Fehler
+tinymce_designer_opt_a11y_warn = Warnungen
+tinymce_designer_opt_a11y_info = Hinweise
+tinymce_designer_opt_a11y_contrast = Kontrast
+tinymce_designer_opt_a11y_contrast_hint = Farben der Website, gegen die im Text gesetzte Farben geprüft werden.
+tinymce_designer_opt_a11y_background = Seitenhintergrund
+tinymce_designer_opt_a11y_color = Textfarbe

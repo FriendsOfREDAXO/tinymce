@@ -542,6 +542,10 @@ class Assets
                 'opt_mediapaste', 'opt_table_tabs', 'opt_table_advtab', 'opt_table_row_advtab', 'opt_table_cell_advtab',
                 'opt_list_style_options', 'opt_list_style_options_help', 'opt_list_number_styles', 'opt_list_bullet_styles',
                 'opt_toc_settings', 'opt_toc_hint', 'opt_layout_hint',
+                'opt_group_size', 'opt_group_bars', 'opt_group_language', 'opt_help_autoresize', 'opt_help_height',
+                'opt_help_width', 'opt_help_toolbar_mode', 'opt_a11y', 'opt_a11y_hint', 'opt_a11y_error',
+                'opt_a11y_warn', 'opt_a11y_info', 'opt_a11y_contrast', 'opt_a11y_contrast_hint', 'opt_a11y_background',
+                'opt_a11y_color',
             ] as $key) {
                 $designerI18n[$key] = \rex_i18n::rawMsg('tinymce_designer_' . $key);
             }

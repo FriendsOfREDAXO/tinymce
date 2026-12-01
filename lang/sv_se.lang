@@ -557,3 +557,19 @@ tinymce_designer_opt_list_bullet_styles = Punktlistor
 tinymce_designer_opt_toc_settings = Innehållsförteckning
 tinymce_designer_opt_toc_hint = Förval för nya förteckningar. Djupet är sista nivån: 3 = till h3. Befintliga behåller sina inställningar.
 tinymce_designer_opt_layout_hint = Reglerna gäller vid inklistring och när redigerade texter sparas; texter som bara öppnats förblir oförändrade.
+tinymce_designer_opt_group_size = Storlek
+tinymce_designer_opt_group_bars = Fält
+tinymce_designer_opt_group_language = Språk
+tinymce_designer_opt_help_autoresize = Mellan min- och maxhöjd.
+tinymce_designer_opt_help_height = Pixlar eller t.ex. <code>30em</code>
+tinymce_designer_opt_help_width = Pixlar eller t.ex. <code>100%</code>; tomt = full bredd
+tinymce_designer_opt_help_toolbar_mode = När inte alla verktyg får plats på en rad
+tinymce_designer_opt_a11y = Tillgänglighetskontroll
+tinymce_designer_opt_a11y_hint = Vad kontrollen rapporterar. Den körs bara på begäran och ändrar inget själv.
+tinymce_designer_opt_a11y_error = Fel
+tinymce_designer_opt_a11y_warn = Varningar
+tinymce_designer_opt_a11y_info = Tips
+tinymce_designer_opt_a11y_contrast = Kontrast
+tinymce_designer_opt_a11y_contrast_hint = Webbplatsens färger som färger i texten kontrolleras mot.
+tinymce_designer_opt_a11y_background = Sidbakgrund
+tinymce_designer_opt_a11y_color = Textfärg

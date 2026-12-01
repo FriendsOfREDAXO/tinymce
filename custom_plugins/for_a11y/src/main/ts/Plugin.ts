@@ -3,32 +3,11 @@
  *  -------------------------------------------------------------
  *  On-Demand Accessibility-Check des aktuellen Editor-Inhalts.
  *
- *  Regeln (per Option `a11y_rules` einzeln abschaltbar):
- *    img-missing-alt        – <img> ohne alt-Attribut               (error)
- *    img-alt-in-text-link   – nicht-leeres alt, obwohl Link-Text da  (warn)
- *    img-empty-alt-nondeco  – alt="" ohne Link-Text-Kontext          (warn)
- *    img-alt-too-long       – alt > 150 Zeichen                      (warn)
- *    img-alt-filename       – alt sieht wie Dateiname aus            (warn)
- *    img-alt-redundant      – alt beginnt mit „Bild von …" etc.      (info)
- *    link-generic-text      – "hier", "weiterlesen", "klick hier"…  (warn)
- *    link-no-accname        – <a> ohne erkennbaren accessible name  (error)
- *    link-new-window        – target="_blank" ohne Hinweis          (info)
- *    link-raw-url           – Linktext ist eine URL                 (warn)
- *    link-duplicate-text    – gleicher Linktext, anderes Ziel       (info)
- *    link-file-no-format    – PDF/Doc-Link ohne Format-Hinweis      (info)
- *    heading-empty          – leere Überschrift                     (warn)
- *    heading-skip           – Heading-Hierarchie-Sprung             (warn)
- *    heading-allcaps        – Überschrift komplett in VERSALIEN     (warn)
- *    text-bold-as-heading   – fetter Absatz als Pseudo-Überschrift  (warn)
- *    text-bold-too-long     – langer komplett fetter Absatz         (warn)
- *    text-too-many-spaces   – auffällig viele Mehrfach-Leerzeichen  (info)
- *    list-fake              – Absatz beginnt wie Listeneintrag      (info)
- *    list-single-item       – Liste mit nur einem Eintrag           (info)
- *    blank-paragraphs       – mehrere leere Absätze hintereinander  (info)
- *    table-no-th            – Tabelle ohne <th>                     (warn)
- *    table-no-caption       – Tabelle ohne <caption>                (info)
- *    table-th-no-scope      – <th> ohne scope in Matrix-Tabelle     (info)
- *    iframe-no-title        – <iframe> ohne title                   (warn)
+ *  Regeln:     rules.ts (per Option `a11y_rules` einzeln abschaltbar)
+ *  Quickfixes: quickfixes.ts
+ *
+ *  Weitere Optionen: a11y_generic_link_texts (string[]), a11y_new_window_warning (bool),
+ *  a11y_content_background / a11y_content_color (Seitenfarben für die Kontrastprüfung)
  *
  *  Toolbar:  for_a11y
  *  Menü:     for_a11y
@@ -37,54 +16,9 @@
 
 declare const tinymce: any;
 
-type Severity = 'error' | 'warn' | 'info';
+import { Finding, RULES, RuleInfo, Severity, SEVERITY_ORDER, runAudit } from './rules';
+import { fixFor } from './quickfixes';
 
-interface Finding {
-    id: string;         // Regel-Id (z.B. img-missing-alt)
-    severity: Severity;
-    title: string;      // Kurze Überschrift
-    message: string;    // Beschreibung / Tipp
-    element: HTMLElement;
-    preview: string;    // kurzer HTML/Text-Auszug
-}
-
-const DEFAULT_GENERIC_LINK_TEXTS = [
-    'hier', 'klick hier', 'klicken', 'klicke hier', 'klicken sie hier',
-    'mehr', 'mehr erfahren', 'mehr lesen',
-    'weiter', 'weiterlesen', 'weiter lesen',
-    'link', 'dieser link', 'mehr infos', 'infos',
-    'read more', 'click here', 'more', 'here', 'learn more', 'details'
-];
-
-const DEFAULT_RULES: Record<string, boolean> = {
-    'img-missing-alt':       true,
-    'img-alt-in-text-link':  true,
-    'img-empty-alt-nondeco': true,
-    'img-alt-too-long':      true,
-    'img-alt-filename':      true,
-    'img-alt-redundant':     true,
-    'link-generic-text':     true,
-    'link-no-accname':       true,
-    'link-new-window':       true,
-    'link-raw-url':          true,
-    'link-duplicate-text':   true,
-    'link-file-no-format':   true,
-    'heading-empty':         true,
-    'heading-skip':          true,
-    'heading-allcaps':       true,
-    'text-bold-as-heading':  true,
-    'text-bold-too-long':    true,
-    'text-too-many-spaces':  true,
-    'list-fake':             true,
-    'list-single-item':      true,
-    'blank-paragraphs':      true,
-    'table-no-th':           true,
-    'table-no-caption':      true,
-    'table-th-no-scope':     true,
-    'iframe-no-title':       true
-};
-
-const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
 const SEVERITY_LABEL: Record<Severity, string> = {
     error: 'Fehler',
     warn:  'Warnung',
@@ -96,740 +30,6 @@ const SEVERITY_ICON: Record<Severity, string> = {
     info:  'ℹ️'
 };
 
-/* ---------------- Helpers ---------------- */
-
-function getRules(editor: any): Record<string, boolean> {
-    try {
-        const raw = editor.getParam('a11y_rules');
-        if (raw && typeof raw === 'object') {
-            return { ...DEFAULT_RULES, ...raw };
-        }
-    } catch (_e) { /* noop */ }
-    return DEFAULT_RULES;
-}
-
-function getGenericLinkTexts(editor: any): string[] {
-    try {
-        const raw = editor.getParam('a11y_generic_link_texts');
-        if (Array.isArray(raw) && raw.length) {
-            return raw.map((s) => String(s).toLowerCase().trim()).filter(Boolean);
-        }
-    } catch (_e) { /* noop */ }
-    return DEFAULT_GENERIC_LINK_TEXTS;
-}
-
-function getNewWindowWarning(editor: any): boolean {
-    try {
-        const raw = editor.getParam('a11y_new_window_warning');
-        if (typeof raw === 'boolean') return raw;
-    } catch (_e) { /* noop */ }
-    return true;
-}
-
-function truncate(s: string, n = 80): string {
-    const trimmed = s.replace(/\s+/g, ' ').trim();
-    return trimmed.length > n ? trimmed.slice(0, n - 1) + '…' : trimmed;
-}
-
-function shortHtml(el: HTMLElement): string {
-    const tag = el.tagName.toLowerCase();
-    const txt = truncate(el.textContent || '', 60);
-    if (tag === 'img') {
-        const src = el.getAttribute('src') || '';
-        const alt = el.getAttribute('alt');
-        return `<img src="${truncate(src, 40)}"${alt === null ? '' : ` alt="${truncate(alt, 20)}"`}>`;
-    }
-    if (tag === 'a') {
-        const href = el.getAttribute('href') || '';
-        return `<a href="${truncate(href, 40)}">${txt || '(leer)'}</a>`;
-    }
-    if (tag === 'iframe') {
-        const src = el.getAttribute('src') || '';
-        return `<iframe src="${truncate(src, 40)}">`;
-    }
-    return `<${tag}>${txt || '(leer)'}</${tag}>`;
-}
-
-function hasVisibleTextContent(el: Element): boolean {
-    // textContent ohne alt-Fallbacks
-    const clone = el.cloneNode(true) as Element;
-    // Bilder entfernen (deren alt zählt separat)
-    Array.from(clone.querySelectorAll('img')).forEach((n) => n.remove());
-    return ((clone.textContent || '').trim().length > 0);
-}
-
-function accessibleName(el: Element): string {
-    const label = (el.getAttribute('aria-label') || '').trim();
-    if (label) return label;
-    // aria-labelledby: wir resolven nicht – ist im Editor-Kontext selten relevant
-    const title = (el.getAttribute('title') || '').trim();
-    const text = (el.textContent || '').trim();
-    if (text) return text;
-    if (title) return title;
-    const img = el.querySelector('img');
-    if (img) {
-        const alt = (img.getAttribute('alt') || '').trim();
-        if (alt) return alt;
-    }
-    return '';
-}
-
-function isInTextLink(img: HTMLElement): boolean {
-    // Bild ist in <a> eingewickelt und der Link hat sichtbaren Text abseits des Bildes
-    const link = img.closest('a');
-    if (!link) return false;
-    return hasVisibleTextContent(link);
-}
-
-/* ---------------- Analyse ---------------- */
-
-function runAudit(body: HTMLElement, editor: any): Finding[] {
-    const rules = getRules(editor);
-    const genericTexts = getGenericLinkTexts(editor);
-    const warnNewWindow = getNewWindowWarning(editor);
-    const findings: Finding[] = [];
-
-    /* --- Bilder --- */
-    const imgs = Array.from(body.querySelectorAll('img')) as HTMLImageElement[];
-    imgs.forEach((img) => {
-        const hasAlt = img.hasAttribute('alt');
-        const alt = (img.getAttribute('alt') || '');
-        const role = (img.getAttribute('role') || '').trim().toLowerCase();
-        const isPresentation = role === 'presentation' || role === 'none';
-        const inTextLink = isInTextLink(img);
-
-        if (rules['img-missing-alt'] && !hasAlt) {
-            if (inTextLink) {
-                // Sonderfall: besser alt="" setzen, damit Screenreader nicht doppelt vorliest
-                findings.push({
-                    id: 'img-missing-alt',
-                    severity: 'warn',
-                    title: 'Bild in Textlink ohne alt-Attribut',
-                    message: 'Das Bild ist in einem Link mit sichtbarem Text. Setze alt="" (leeres alt), damit Screenreader den Link-Text nicht doppelt ausgeben.',
-                    element: img,
-                    preview: shortHtml(img)
-                });
-            } else {
-                findings.push({
-                    id: 'img-missing-alt',
-                    severity: 'error',
-                    title: 'Bild ohne alt-Attribut',
-                    message: 'Jedes Bild braucht ein alt-Attribut. Für rein dekorative Bilder: alt="" oder role="presentation".',
-                    element: img,
-                    preview: shortHtml(img)
-                });
-            }
-            return;
-        }
-
-        if (hasAlt && alt.trim().length > 0 && inTextLink && rules['img-alt-in-text-link']) {
-            findings.push({
-                id: 'img-alt-in-text-link',
-                severity: 'warn',
-                title: 'Bild in Textlink mit gefülltem alt',
-                message: 'Das Bild steht in einem Link mit sichtbarem Text. Ein leeres alt="" ist hier meist besser, damit der Link-Text nicht verdoppelt wird.',
-                element: img,
-                preview: shortHtml(img)
-            });
-            return;
-        }
-
-        if (hasAlt && alt.trim().length === 0 && !inTextLink && !isPresentation && rules['img-empty-alt-nondeco']) {
-            findings.push({
-                id: 'img-empty-alt-nondeco',
-                severity: 'warn',
-                title: 'Leeres alt-Attribut',
-                message: 'Leeres alt ist nur für rein dekorative Bilder gedacht. Ist das Bild informativ, ergänze einen beschreibenden alt-Text.',
-                element: img,
-                preview: shortHtml(img)
-            });
-        }
-
-        // Nur prüfen, wenn alt gefüllt (leerer + fehlender alt wird oben abgehandelt)
-        const altTrim = alt.trim();
-        if (hasAlt && altTrim.length > 0) {
-            // Zu langer alt-Text
-            if (rules['img-alt-too-long'] && altTrim.length > 150) {
-                findings.push({
-                    id: 'img-alt-too-long',
-                    severity: 'warn',
-                    title: `alt-Text zu lang (${altTrim.length} Zeichen)`,
-                    message: 'Halte alt-Texte prägnant (Faustregel: < 150 Zeichen). Sehr lange Beschreibungen gehören in den Fließtext oder in eine Bildunterschrift.',
-                    element: img,
-                    preview: shortHtml(img)
-                });
-            }
-            // alt = Dateiname: IMG_1234.jpg, DSC00012, bild-001.png, screenshot-2024-01-01.jpg …
-            if (rules['img-alt-filename'] && /^(img[_-]?\d+|dsc[_-]?\d+|dscn?\d+|p\d{6,}|screenshot[\s_-]|bild[_\s-]?\d+|foto[_\s-]?\d+|image[_\s-]?\d+|[a-z0-9_-]+\.(jpe?g|png|gif|webp|svg|avif))$/i.test(altTrim)) {
-                findings.push({
-                    id: 'img-alt-filename',
-                    severity: 'warn',
-                    title: 'alt-Text sieht wie ein Dateiname aus',
-                    message: `Der alt-Text „${truncate(altTrim, 50)}" wirkt wie ein Dateiname. Beschreibe stattdessen, was auf dem Bild zu sehen ist.`,
-                    element: img,
-                    preview: shortHtml(img)
-                });
-            }
-            // Redundante Präfixe: „Bild von …", „Foto von …", „Grafik mit …"
-            if (rules['img-alt-redundant'] && /^(bild|foto|grafik|abbildung|image|picture|photo)\s+(von|mit|eines?|einer|der|des|the|of)\b/i.test(altTrim)) {
-                findings.push({
-                    id: 'img-alt-redundant',
-                    severity: 'info',
-                    title: 'Redundanter Präfix im alt-Text',
-                    message: `Screenreader kündigen Bilder bereits als „Grafik" an. Ein Präfix wie „Bild von …" ist doppelt. Entferne ihn im Bild-Dialog.`,
-                    element: img,
-                    preview: shortHtml(img)
-                });
-            }
-        }
-    });
-
-    /* --- Links --- */
-    const links = Array.from(body.querySelectorAll('a[href]')) as HTMLAnchorElement[];
-    links.forEach((a) => {
-        const accName = accessibleName(a);
-        const text = (a.textContent || '').trim();
-        const normalized = text.toLowerCase();
-
-        if (rules['link-no-accname'] && !accName) {
-            findings.push({
-                id: 'link-no-accname',
-                severity: 'error',
-                title: 'Link ohne Beschriftung',
-                message: 'Der Link hat keinen sichtbaren Text, kein aria-label und kein Bild mit alt. Screenreader können das Ziel nicht benennen.',
-                element: a,
-                preview: shortHtml(a)
-            });
-            return;
-        }
-
-        if (rules['link-generic-text'] && text && genericTexts.indexOf(normalized) !== -1) {
-            findings.push({
-                id: 'link-generic-text',
-                severity: 'warn',
-                title: `Generischer Linktext: „${truncate(text, 30)}"`,
-                message: 'Linktexte sollten das Ziel beschreiben, damit sie auch aus dem Kontext gerissen verständlich sind (Screenreader-Linkliste).',
-                element: a,
-                preview: shortHtml(a)
-            });
-        }
-
-        if (rules['link-new-window'] && warnNewWindow) {
-            const target = (a.getAttribute('target') || '').toLowerCase();
-            if (target === '_blank') {
-                const ariaLabel = (a.getAttribute('aria-label') || '').toLowerCase();
-                const title = (a.getAttribute('title') || '').toLowerCase();
-                const hintRegex = /neue[rm]?\s*(fenster|tab)|new\s*(window|tab)|öffnet in|opens in/;
-                const hasHint = hintRegex.test(normalized) || hintRegex.test(ariaLabel) || hintRegex.test(title);
-                if (!hasHint) {
-                    findings.push({
-                        id: 'link-new-window',
-                        severity: 'info',
-                        title: 'Link öffnet in neuem Fenster',
-                        message: 'Der Link öffnet mit target="_blank". Gib Nutzer:innen einen Hinweis im Linktext, aria-label oder title (z.B. „(öffnet in neuem Fenster)").',
-                        element: a,
-                        preview: shortHtml(a)
-                    });
-                }
-            }
-        }
-
-        // Linktext ist eine URL
-        if (rules['link-raw-url'] && text && /^(https?:\/\/|www\.)\S+$/i.test(text)) {
-            findings.push({
-                id: 'link-raw-url',
-                severity: 'warn',
-                title: 'URL als Linktext',
-                message: 'Screenreader lesen URLs Zeichen für Zeichen vor. Ersetze den Linktext durch eine kurze Beschreibung des Ziels (z. B. „Pressemitteilung vom 12.3.2024").',
-                element: a,
-                preview: shortHtml(a)
-            });
-        }
-
-        // Link auf Datei (PDF/DOC/XLS/ZIP) ohne Format-Hinweis im Linktext
-        if (rules['link-file-no-format'] && text) {
-            const href = (a.getAttribute('href') || '').toLowerCase();
-            const m = href.match(/\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip|rar|7z|epub|csv)(?:$|[?#])/);
-            if (m) {
-                const fmt = m[1].toUpperCase().replace(/^DOCX?$/, 'DOC').replace(/^XLSX?$/, 'XLS').replace(/^PPTX?$/, 'PPT');
-                // Erwähnt der Linktext/aria-label/title das Format?
-                const aria = (a.getAttribute('aria-label') || '') + ' ' + (a.getAttribute('title') || '');
-                const haystack = (text + ' ' + aria).toLowerCase();
-                if (haystack.indexOf(fmt.toLowerCase()) === -1 && haystack.indexOf(m[1].toLowerCase()) === -1) {
-                    findings.push({
-                        id: 'link-file-no-format',
-                        severity: 'info',
-                        title: `Download-Link ohne Format-Hinweis (${fmt})`,
-                        message: `Der Link zeigt auf eine .${m[1]}-Datei. Ergänze das Format im Linktext (z. B. „Jahresbericht 2023 (${fmt})"), damit Nutzer:innen wissen, was sie herunterladen.`,
-                        element: a,
-                        preview: shortHtml(a)
-                    });
-                }
-            }
-        }
-    });
-
-    // Duplikate: gleicher Linktext, verschiedene href → irritiert Screenreader-Linkliste
-    if (rules['link-duplicate-text']) {
-        const textMap = new Map<string, Set<string>>();
-        const firstEl = new Map<string, HTMLAnchorElement>();
-        links.forEach((a) => {
-            const t = (a.textContent || '').trim().toLowerCase().replace(/\s+/g, ' ');
-            const href = (a.getAttribute('href') || '').trim();
-            if (!t || !href) return;
-            if (!textMap.has(t)) {
-                textMap.set(t, new Set());
-                firstEl.set(t, a);
-            }
-            textMap.get(t)!.add(href);
-        });
-        textMap.forEach((hrefs, t) => {
-            if (hrefs.size > 1) {
-                const a = firstEl.get(t)!;
-                findings.push({
-                    id: 'link-duplicate-text',
-                    severity: 'info',
-                    title: `Gleicher Linktext – ${hrefs.size} verschiedene Ziele`,
-                    message: `Der Linktext „${truncate(t, 40)}" zeigt an ${hrefs.size} Stellen auf unterschiedliche Seiten. Formuliere die Linktexte so, dass sie auch aus dem Kontext gerissen eindeutig sind.`,
-                    element: a,
-                    preview: shortHtml(a)
-                });
-            }
-        });
-    }
-
-    /* --- Überschriften --- */
-    const headings = Array.from(body.querySelectorAll('h1, h2, h3, h4, h5, h6')) as HTMLElement[];
-    let prevLevel = 0;
-    headings.forEach((h) => {
-        const level = parseInt(h.tagName.substring(1), 10);
-        if (rules['heading-empty'] && !(h.textContent || '').trim()) {
-            findings.push({
-                id: 'heading-empty',
-                severity: 'warn',
-                title: `Leere ${h.tagName}-Überschrift`,
-                message: 'Überschriften sollten nicht leer sein.',
-                element: h,
-                preview: shortHtml(h)
-            });
-        }
-        if (rules['heading-skip'] && prevLevel > 0 && level > prevLevel + 1) {
-            findings.push({
-                id: 'heading-skip',
-                severity: 'warn',
-                title: `Hierarchie-Sprung: ${h.tagName} nach h${prevLevel}`,
-                message: `Überschriften sollten nicht mehr als eine Ebene überspringen (von h${prevLevel} direkt zu ${h.tagName}).`,
-                element: h,
-                preview: shortHtml(h)
-            });
-        }
-        // Überschrift komplett in Großbuchstaben eingetippt
-        if (rules['heading-allcaps']) {
-            const txt = (h.textContent || '').trim();
-            const letters = txt.replace(/[^\p{L}]/gu, '');
-            if (letters.length >= 6 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) {
-                findings.push({
-                    id: 'heading-allcaps',
-                    severity: 'warn',
-                    title: `${h.tagName} komplett in VERSALIEN`,
-                    message: 'Schreibe die Überschrift in normaler Gross-/Kleinschreibung. Großbuchstaben werden von manchen Screenreadern Buchstabe für Buchstabe vorgelesen. Für eine Versalien-Optik nutze besser CSS (`text-transform: uppercase`) im Frontend.',
-                    element: h,
-                    preview: shortHtml(h)
-                });
-            }
-        }
-        prevLevel = level;
-    });
-
-    /* --- Absätze / Pseudo-Überschriften / Fake-Listen / Leer-Absätze --- */
-    if (rules['text-bold-as-heading'] || rules['text-bold-too-long'] || rules['text-too-many-spaces'] || rules['list-fake'] || rules['blank-paragraphs']) {
-        const paragraphs = Array.from(body.querySelectorAll('p')) as HTMLElement[];
-        let blankRun: HTMLElement[] = [];
-        const flushBlankRun = () => {
-            if (rules['blank-paragraphs'] && blankRun.length >= 2) {
-                findings.push({
-                    id: 'blank-paragraphs',
-                    severity: 'info',
-                    title: `${blankRun.length} leere Absätze hintereinander`,
-                    message: 'Leere Absätze werden von Screenreadern als „leer" angekündigt. Entferne sie und erzeuge Abstände lieber über CSS (margin) statt <p>&nbsp;</p>.',
-                    element: blankRun[0],
-                    preview: shortHtml(blankRun[0])
-                });
-            }
-            blankRun = [];
-        };
-        paragraphs.forEach((p) => {
-            const plain = (p.textContent || '').replace(/\u00A0/g, ' ').trim();
-
-            // Leerer Absatz?
-            if (plain.length === 0) {
-                blankRun.push(p);
-                return;
-            }
-            flushBlankRun();
-
-            if (rules['text-too-many-spaces']) {
-                const textWithSpaces = (p.textContent || '').replace(/\u00A0/g, ' ');
-                if (/ {2,}/.test(textWithSpaces)) {
-                    findings.push({
-                        id: 'text-too-many-spaces',
-                        severity: 'info',
-                        title: 'Zu viele Leerzeichen im Absatz',
-                        message: 'Mehrere aufeinanderfolgende Leerzeichen erschweren das Lesen und sind meist unbeabsichtigt. Reduziere sie auf ein Leerzeichen.',
-                        element: p,
-                        preview: shortHtml(p)
-                    });
-                }
-            }
-
-            // Fetter Pseudo-Heading: ganzer Absatz ist strong/b, Text kurz, kein Fließtext
-            if (rules['text-bold-as-heading'] && plain.length <= 120) {
-                const hasNonBoldText = Array.from(p.childNodes).some((n) => {
-                    if (n.nodeType === 3) return (n.nodeValue || '').trim().length > 0;
-                    if (n.nodeType !== 1) return false;
-                    const el = n as Element;
-                    const tag = el.tagName.toLowerCase();
-                    if (tag === 'strong' || tag === 'b') return false;
-                    // br, wbr etc. ignorieren
-                    if (tag === 'br' || tag === 'wbr') return false;
-                    return (el.textContent || '').trim().length > 0;
-                });
-                if (!hasNonBoldText && p.querySelector('strong, b') && !/[.!?…]$/.test(plain)) {
-                    findings.push({
-                        id: 'text-bold-as-heading',
-                        severity: 'warn',
-                        title: 'Fetter Absatz als Pseudo-Überschrift',
-                        message: 'Ein fett gesetzter Absatz ohne Satzzeichen wirkt wie eine Überschrift, ist für Screenreader aber Fließtext. Markiere den Absatz und wandle ihn über das Format-/Block-Dropdown in eine echte Überschrift (h2/h3/…) um.',
-                        element: p,
-                        preview: shortHtml(p)
-                    });
-                }
-            }
-
-            if (rules['text-bold-too-long'] && plain.length > 120) {
-                const hasNonBoldText = Array.from(p.childNodes).some((n) => {
-                    if (n.nodeType === 3) return (n.nodeValue || '').trim().length > 0;
-                    if (n.nodeType !== 1) return false;
-                    const el = n as Element;
-                    const tag = el.tagName.toLowerCase();
-                    if (tag === 'strong' || tag === 'b') return false;
-                    if (tag === 'br' || tag === 'wbr') return false;
-                    return (el.textContent || '').trim().length > 0;
-                });
-                if (!hasNonBoldText && p.querySelector('strong, b')) {
-                    findings.push({
-                        id: 'text-bold-too-long',
-                        severity: 'warn',
-                        title: 'Langer komplett fett formatierter Absatz',
-                        message: 'Ein langer komplett fett formatierter Absatz ist schwer lesbar. Nutze Fettung nur für kurze Hervorhebungen statt für ganze Absätze.',
-                        element: p,
-                        preview: shortHtml(p)
-                    });
-                }
-            }
-
-            // Fake-Liste: Absatz beginnt mit Aufzählungs-Zeichen
-            if (rules['list-fake'] && /^\s*([-*•·●○►▶→]|\d{1,2}[.\)]|[a-z][.\)])\s+/i.test(plain)) {
-                // in echter Liste drin? dann ok
-                if (!p.closest('ul, ol')) {
-                    findings.push({
-                        id: 'list-fake',
-                        severity: 'info',
-                        title: 'Absatz beginnt wie ein Listeneintrag',
-                        message: 'Der Absatz beginnt mit „-", „*", „•" oder einer Nummerierung. Markiere ihn und nutze den Listen-Button (Aufzählung/Nummerierung), damit Screenreader die Liste als solche erkennen.',
-                        element: p,
-                        preview: shortHtml(p)
-                    });
-                }
-            }
-        });
-        flushBlankRun();
-    }
-
-    /* --- Listen: nur ein Eintrag → meist keine echte Liste --- */
-    if (rules['list-single-item']) {
-        const lists = Array.from(body.querySelectorAll('ul, ol')) as HTMLElement[];
-        lists.forEach((l) => {
-            // Nested-Lists ausschließen (innerste Ebene zählen wir nur, wenn sie alleine stehen)
-            const items = Array.from(l.children).filter((c) => c.tagName.toLowerCase() === 'li');
-            if (items.length === 1) {
-                findings.push({
-                    id: 'list-single-item',
-                    severity: 'info',
-                    title: `${l.tagName.toLowerCase()}-Liste mit nur einem Eintrag`,
-                    message: 'Eine Liste mit einem einzigen Eintrag ist semantisch unnötig. Wandle sie in einen normalen Absatz um oder ergänze weitere Punkte.',
-                    element: l,
-                    preview: shortHtml(l)
-                });
-            }
-        });
-    }
-
-    /* --- Tabellen --- */
-    const tables = Array.from(body.querySelectorAll('table')) as HTMLElement[];
-    tables.forEach((t) => {
-        const ths = t.querySelectorAll('th');
-        const caption = t.querySelector('caption');
-
-        if (rules['table-no-th'] && ths.length === 0) {
-            findings.push({
-                id: 'table-no-th',
-                severity: 'warn',
-                title: 'Tabelle ohne <th>',
-                message: 'Datentabellen brauchen mindestens eine Kopfzelle (<th>), damit Screenreader Zeilen/Spalten ordnen können.',
-                element: t,
-                preview: shortHtml(t)
-            });
-        }
-
-        if (rules['table-no-caption'] && !caption) {
-            findings.push({
-                id: 'table-no-caption',
-                severity: 'info',
-                title: 'Tabelle ohne <caption>',
-                message: 'Eine <caption> beschreibt den Inhalt der Tabelle und hilft bei der Orientierung.',
-                element: t,
-                preview: shortHtml(t)
-            });
-        }
-
-        if (rules['table-th-no-scope'] && ths.length > 0) {
-            // Matrix-Tabelle = hat sowohl row- als auch col-headers
-            let hasRowHeader = false;
-            let hasColHeader = false;
-            const rows = Array.from(t.querySelectorAll('tr'));
-            rows.forEach((row) => {
-                const cells = Array.from(row.children);
-                if (cells.length > 0 && cells[0].tagName.toLowerCase() === 'th') hasRowHeader = true;
-            });
-            const firstRowCells = rows.length ? Array.from(rows[0].children) : [];
-            hasColHeader = firstRowCells.every((c) => c.tagName.toLowerCase() === 'th') && firstRowCells.length > 0;
-            const isMatrix = hasRowHeader && hasColHeader;
-            const thsWithoutScope = Array.from(ths).filter((th) => !th.getAttribute('scope'));
-            if (isMatrix && thsWithoutScope.length > 0) {
-                findings.push({
-                    id: 'table-th-no-scope',
-                    severity: 'info',
-                    title: '<th> ohne scope in komplexer Tabelle',
-                    message: 'Bei Tabellen mit Zeilen- und Spaltenköpfen sollten alle <th> ein scope="row" oder scope="col" haben.',
-                    element: thsWithoutScope[0] as HTMLElement,
-                    preview: shortHtml(thsWithoutScope[0] as HTMLElement)
-                });
-            }
-        }
-    });
-
-    /* --- iframes --- */
-    if (rules['iframe-no-title']) {
-        const iframes = Array.from(body.querySelectorAll('iframe')) as HTMLElement[];
-        iframes.forEach((f) => {
-            const title = (f.getAttribute('title') || '').trim();
-            if (!title) {
-                findings.push({
-                    id: 'iframe-no-title',
-                    severity: 'warn',
-                    title: 'iframe ohne title',
-                    message: 'iframes brauchen ein title-Attribut, das den Inhalt für Screenreader beschreibt.',
-                    element: f,
-                    preview: shortHtml(f)
-                });
-            }
-        });
-    }
-
-    // Sortieren: severity, dann Reihenfolge im DOM
-    findings.sort((a, b) => {
-        const s = SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
-        if (s !== 0) return s;
-        const pos = a.element.compareDocumentPosition(b.element);
-        if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-        if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-        return 0;
-    });
-
-    return findings;
-}
-
-
-// Quickfix-Registry: Regel-ID → Fix-Handler
-type QuickfixHandler = (finding: Finding, editor: any) => void;
-const quickfixRegistry: Record<string, QuickfixHandler> = {};
-
-function parseFakeListParagraph(p: HTMLElement): { listType: 'ul' | 'ol'; itemText: string } | null {
-    if (!p || p.tagName.toLowerCase() !== 'p') return null;
-    const text = (p.textContent || '').trim();
-    const match = text.match(/^([-*•·●○►▶→]|\d{1,2}[.\)]|[a-z][.\)])\s+(.*)$/i);
-    if (!match) return null;
-
-    const marker = match[1] || '';
-    const itemText = (match[2] || text).trim();
-    const listType: 'ul' | 'ol' = /^(\d{1,2}[.\)]|[a-z][.\)])$/i.test(marker) ? 'ol' : 'ul';
-    return { listType, itemText };
-}
-
-// Quickfix: Fake-Liste → in echte Liste umwandeln
-quickfixRegistry['list-fake'] = (finding, editor) => {
-    const p = finding.element;
-    if (!p || p.tagName.toLowerCase() !== 'p') return;
-    const current = parseFakeListParagraph(p);
-    if (!current) return;
-
-    // Zusammenhaengenden Fake-Listenblock gleichen Typs einsammeln (vor/zurueck).
-    let start = p;
-    let prev = p.previousElementSibling as HTMLElement | null;
-    while (prev) {
-        const parsed = parseFakeListParagraph(prev);
-        if (!parsed || parsed.listType !== current.listType) break;
-        start = prev;
-        prev = prev.previousElementSibling as HTMLElement | null;
-    }
-
-    const nodes: HTMLElement[] = [];
-    let cursor: HTMLElement | null = start;
-    while (cursor) {
-        const parsed = parseFakeListParagraph(cursor);
-        if (!parsed || parsed.listType !== current.listType) break;
-        nodes.push(cursor);
-        cursor = cursor.nextElementSibling as HTMLElement | null;
-    }
-    if (!nodes.length) return;
-
-    const list = editor.dom.create(current.listType, {});
-    nodes.forEach((node) => {
-        const parsed = parseFakeListParagraph(node);
-        if (!parsed) return;
-        const li = editor.dom.create('li', {}, parsed.itemText);
-        list.appendChild(li);
-    });
-
-    editor.dom.replace(list, nodes[0]);
-    for (let i = 1; i < nodes.length; i++) {
-        editor.dom.remove(nodes[i]);
-    }
-};
-
-// Quickfix: Leere Absätze entfernen
-quickfixRegistry['blank-paragraphs'] = (finding, editor) => {
-    const p = finding.element;
-    if (!p || p.tagName.toLowerCase() !== 'p') return;
-    let el: HTMLElement | null = p;
-    while (el && el.tagName.toLowerCase() === 'p' && (!el.textContent || el.textContent.trim() === '')) {
-        const next = el.nextElementSibling;
-        editor.dom.remove(el);
-        el = next as HTMLElement;
-    }
-};
-
-// Quickfix: Zu viele Leerzeichen im Absatz reduzieren
-quickfixRegistry['text-too-many-spaces'] = (finding) => {
-    const el = finding.element;
-    if (!el) return;
-    const collapse = (node: Node): void => {
-        if (node.nodeType === 3) {
-            node.textContent = (node.textContent || '').replace(/ {2,}/g, ' ');
-            return;
-        }
-        node.childNodes.forEach(collapse);
-    };
-    collapse(el);
-};
-
-// Quickfix: Fetter Absatz als Überschrift umwandeln
-quickfixRegistry['text-bold-as-heading'] = (finding, editor) => {
-    let el = finding.element;
-    if (!el) return;
-    
-    // Falls es bereits ein Heading ist, nicht nochmal umwandeln
-    const tag = el.tagName.toLowerCase();
-    if (tag.match(/^h[1-6]$/)) return;
-    
-    if (tag !== 'p') return;
-    
-    // Finde den unmittelbar vorherigen Heading-Sibling oder Parent-Heading
-    let prevHeading: HTMLElement | null = null;
-    let cursor: Element | null = el.previousElementSibling;
-    
-    // Suche in vorherigen Siblings
-    while (cursor) {
-        if (cursor.tagName.match(/^h[1-6]$/i)) {
-            prevHeading = cursor as HTMLElement;
-            break;
-        }
-        cursor = cursor.previousElementSibling;
-    }
-    
-    // Falls kein Sibling-Heading, suche im Parent/Ancestors
-    if (!prevHeading) {
-        let parent = el.parentElement;
-        while (parent && parent !== editor.getBody()) {
-            cursor = parent.previousElementSibling;
-            while (cursor) {
-                if (cursor.tagName.match(/^h[1-6]$/i)) {
-                    prevHeading = cursor as HTMLElement;
-                    break;
-                }
-                // Suche auch in Descendants des Siblings
-                const found = cursor.querySelector('h1, h2, h3, h4, h5, h6');
-                if (found && found.tagName.match(/^h[1-6]$/i)) {
-                    prevHeading = found as HTMLElement;
-                    break;
-                }
-                cursor = cursor.previousElementSibling;
-            }
-            if (prevHeading) break;
-            parent = parent.parentElement;
-        }
-    }
-    
-    // Bestimme den neuen Level
-    let newLevel = 2; // Default
-    if (prevHeading) {
-        const prevLevel = parseInt(prevHeading.tagName[1], 10);
-        // Nutze Level+1, aber nicht tiefer als h6
-        newLevel = prevLevel < 6 ? prevLevel + 1 : 6;
-    }
-    
-    // Extrahiere nur reinen Text (keine Tags)
-    const text = el.textContent || '';
-    
-    // Erstelle neue Überschrift mit reinem Text
-    const h = editor.dom.create(`h${newLevel}`, {}, text);
-    editor.dom.replace(h, el);
-};
-
-// Quickfix: Generischer Linktext – öffnet Link-Dialog
-quickfixRegistry['link-generic-text'] = (finding, editor) => {
-    const a = finding.element;
-    if (!a || a.tagName.toLowerCase() !== 'a') return;
-    editor.selection.select(a);
-    editor.execCommand('mceLink');
-};
-
-// Quickfix: Liste mit nur einem Eintrag → Absatz
-quickfixRegistry['list-single-item'] = (finding, editor) => {
-    const list = finding.element;
-    if (!list) return;
-    const tag = list.tagName.toLowerCase();
-    if (tag !== 'ul' && tag !== 'ol') return;
-    const li = list.querySelector('li');
-    if (!li) return;
-    const p = editor.dom.create('p', {}, li.innerHTML);
-    editor.dom.replace(p, list);
-};
-
-// Quickfix: Langer komplett fetter Absatz → Fettung entfernen
-quickfixRegistry['text-bold-too-long'] = (finding) => {
-    const p = finding.element;
-    if (!p || p.tagName.toLowerCase() !== 'p') return;
-    const marks = Array.from(p.querySelectorAll('strong, b'));
-    marks.forEach((node) => {
-        while (node.firstChild) {
-            node.parentNode?.insertBefore(node.firstChild, node);
-        }
-        node.parentNode?.removeChild(node);
-    });
-};
-
 function escHtml(s: string): string {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -837,7 +37,8 @@ function escHtml(s: string): string {
 const DIALOG_CSS = `
 .for-a11y-panel {
     position: fixed;
-    z-index: 1300;
+    /* unter den Dialogen von TinyMCE (Alt-Text, Link …) */
+    z-index: 1150;
     width: 420px; max-width: calc(100vw - 20px);
     background: #fff; color: #222;
     border-radius: 8px;
@@ -1112,23 +313,23 @@ body.tox-dialog__body-iframe-dark .for-a11y-list__rule {
 
 /** In den Editor-IFrame injizierte Marker-Styles. Werden nur hinzugefügt, solange der Report-Dialog offen ist. */
 const EDITOR_MARKER_CSS = `
-[data-a11y-mark] {
+[data-mce-a11y-mark] {
     outline-offset: 2px !important;
     transition: outline-color .15s ease, box-shadow .15s ease !important;
 }
-[data-a11y-mark="error"] {
+[data-mce-a11y-mark="error"] {
     outline: 2px solid #e53935 !important;
     box-shadow: 0 0 0 4px rgba(229, 57, 53, .15) !important;
 }
-[data-a11y-mark="warn"] {
+[data-mce-a11y-mark="warn"] {
     outline: 2px solid #fb8c00 !important;
     box-shadow: 0 0 0 4px rgba(251, 140, 0, .15) !important;
 }
-[data-a11y-mark="info"] {
+[data-mce-a11y-mark="info"] {
     outline: 2px dashed #1e88e5 !important;
     box-shadow: 0 0 0 4px rgba(30, 136, 229, .10) !important;
 }
-[data-a11y-mark-active="1"] {
+[data-mce-a11y-active="1"] {
     outline-width: 3px !important;
     box-shadow: 0 0 0 6px rgba(255, 152, 0, .25) !important;
     animation: for-a11y-pulse 1s ease-in-out 0s 2;
@@ -1139,7 +340,7 @@ const EDITOR_MARKER_CSS = `
 }
 `;
 
-const markerStyleEditors = new Set<string>();
+const markerStyleEditors = new WeakSet<object>();
 const activePanels = new Map<string, HTMLElement>();
 
 function getEditorStateKey(editor: any): string {
@@ -1148,15 +349,14 @@ function getEditorStateKey(editor: any): string {
 
 /** Fügt die Marker-CSS-Regeln einmalig in den Editor-IFrame ein. */
 function ensureMarkerStyle(editor: any): void {
-    const editorKey = getEditorStateKey(editor);
-    if (markerStyleEditors.has(editorKey)) return;
+    if (markerStyleEditors.has(editor)) return;
     try {
         editor.dom.addStyle(EDITOR_MARKER_CSS);
-        markerStyleEditors.add(editorKey);
+        markerStyleEditors.add(editor);
     } catch (_e) { /* noop */ }
 }
 
-/** Setzt `data-a11y-mark` auf allen Befund-Elementen. Gleiches Element mit mehreren
+/** Setzt `data-mce-a11y-mark` auf allen Befund-Elementen. Gleiches Element mit mehreren
  *  Befunden bekommt die höchste Schwere (error > warn > info). */
 function applyMarkers(editor: any, findings: Finding[]): void {
     ensureMarkerStyle(editor);
@@ -1172,7 +372,7 @@ function applyMarkers(editor: any, findings: Finding[]): void {
         }
     });
     map.forEach((sev, el) => {
-        el.setAttribute('data-a11y-mark', sev);
+        el.setAttribute('data-mce-a11y-mark', sev);
     });
 }
 
@@ -1181,10 +381,10 @@ function clearMarkers(editor: any): void {
     try {
         const body = editor.getBody();
         if (!body) return;
-        const marked = body.querySelectorAll('[data-a11y-mark], [data-a11y-mark-active]');
+        const marked = body.querySelectorAll('[data-mce-a11y-mark], [data-mce-a11y-active]');
         marked.forEach((el: Element) => {
-            el.removeAttribute('data-a11y-mark');
-            el.removeAttribute('data-a11y-mark-active');
+            el.removeAttribute('data-mce-a11y-mark');
+            el.removeAttribute('data-mce-a11y-active');
         });
     } catch (_e) { /* noop */ }
 }
@@ -1194,12 +394,12 @@ function pulseActive(el: HTMLElement): void {
     // andere „active"-Marker entfernen
     const doc = el.ownerDocument;
     if (doc) {
-        doc.querySelectorAll('[data-a11y-mark-active]').forEach((n) => n.removeAttribute('data-a11y-mark-active'));
+        doc.querySelectorAll('[data-mce-a11y-active]').forEach((n) => n.removeAttribute('data-mce-a11y-active'));
     }
-    el.setAttribute('data-a11y-mark-active', '1');
+    el.setAttribute('data-mce-a11y-active', '1');
     setTimeout(() => {
-        if (el.getAttribute('data-a11y-mark-active') === '1') {
-            el.removeAttribute('data-a11y-mark-active');
+        if (el.getAttribute('data-mce-a11y-active') === '1') {
+            el.removeAttribute('data-mce-a11y-active');
         }
     }, 2000);
 }
@@ -1239,6 +439,29 @@ function openReportDialog(editor: any, findings: Finding[]): void {
     }
     ensurePanelStyle();
 
+    // Ignoriertes bleibt ignoriert, solange das Panel offen ist
+    const ignored = new Map<HTMLElement, Set<string>>();
+    const audit = (): Finding[] => runAudit(editor.getBody() as HTMLElement, editor).filter((f) => !ignored.get(f.element)?.has(f.id));
+    const ignore = (f: Finding): void => {
+        const ids = ignored.get(f.element) || new Set<string>();
+        ids.add(f.id);
+        ignored.set(f.element, ids);
+        fireEvent('A11ycheckIgnore', { issue: f });
+    };
+    const applyFix = (f: Finding, index: number): void => {
+        const fix = fixFor(f);
+        if (!fix || !f.element.isConnected) return;
+        fix.run(f.element, editor, () => {
+            if (!panel.isConnected) return;
+            remaining = audit();
+            // an derselben Stelle weitermachen statt von vorn
+            currentIndex = Math.max(0, Math.min(index, remaining.length - 1));
+            applyMarkers(editor, remaining);
+            render();
+            focusCurrent();
+        });
+    };
+
     let remaining = findings.slice();
     let currentIndex = 0;
     let viewMode: 'sequential' | 'list' = 'sequential';
@@ -1277,8 +500,8 @@ function openReportDialog(editor: any, findings: Finding[]): void {
         if (remaining.length === 0) {
             return `<div class="for-a11y-dlg for-a11y-dlg--ok">` +
                 `<div class="for-a11y-dlg__icon">✓</div>` +
-                `<h3>Keine Probleme gefunden</h3>` +
-                `<p>Der Inhalt ist nach den aktivierten Regeln barrierefrei.</p>` +
+                `<h3>Keine Auffälligkeiten</h3>` +
+                `<p>Die aktiven Regeln finden nichts. Ob alt-Texte zutreffen und Texte verständlich sind, kann nur ein Mensch beurteilen.</p>` +
             `</div>`;
         }
         let html = `<div class="for-a11y-list">
@@ -1292,7 +515,7 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 </thead>
                 <tbody>`;
         remaining.forEach((f, idx) => {
-            const hasQuickfix = Boolean(quickfixRegistry[f.id]);
+            const fix = fixFor(f);
             html += `<tr class="for-a11y-list__row" data-finding-idx="${idx}">
                 <td class="for-a11y-list__cell for-a11y-list__cell--severity">
                     <span class="for-a11y-dlg__badge for-a11y-dlg__badge--${f.severity}" style="white-space: nowrap;">
@@ -1307,9 +530,9 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 </td>
                 <td class="for-a11y-list__cell for-a11y-list__cell--actions">
                     <div class="for-a11y-list__actions">
-                        ${hasQuickfix ? `<button type="button" class="for-a11y-btn for-a11y-btn--sm for-a11y-btn--list" data-act="quickfix" data-idx="${idx}" title="Quickfix anwenden">⚡</button>` : ''}
-                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="ignore-list" data-idx="${idx}" title="Ignorieren">✕</button>
-                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="edit-list" data-idx="${idx}" title="Element bearbeiten">✎</button>
+                        ${fix ? `<button type="button" class="for-a11y-btn for-a11y-btn--sm for-a11y-btn--list" data-act="quickfix" data-idx="${idx}" title="${escHtml(fix.label)}" aria-label="${escHtml(fix.label)}">⚡</button>` : ''}
+                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="ignore-list" data-idx="${idx}" title="Ignorieren" aria-label="Ignorieren">✕</button>
+                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="edit-list" data-idx="${idx}" title="Element bearbeiten" aria-label="Element bearbeiten">✎</button>
                     </div>
                 </td>
             </tr>`;
@@ -1320,27 +543,24 @@ function openReportDialog(editor: any, findings: Finding[]): void {
         return html;
     };
 
+    const summary = (): string => (['error', 'warn', 'info'] as Severity[]).map((sev) => {
+        const n = remaining.filter((f) => f.severity === sev).length;
+        const names: Record<Severity, [string, string]> = { error: ['Fehler', 'Fehler'], warn: ['Warnung', 'Warnungen'], info: ['Hinweis', 'Hinweise'] };
+        return n ? `${n} ${names[sev][n === 1 ? 0 : 1]}` : '';
+    }).filter(Boolean).join(', ');
+
     const renderBodyHtml = (): string => {
         if (remaining.length === 0) {
             return `<div class="for-a11y-dlg for-a11y-dlg--ok">` +
                 `<div class="for-a11y-dlg__icon">✓</div>` +
-                `<h3>Keine Probleme gefunden</h3>` +
-                `<p>Der Inhalt ist nach den aktivierten Regeln barrierefrei.</p>` +
+                `<h3>Keine Auffälligkeiten</h3>` +
+                `<p>Die aktiven Regeln finden nichts. Ob alt-Texte zutreffen und Texte verständlich sind, kann nur ein Mensch beurteilen.</p>` +
             `</div>`;
         }
         const f = remaining[currentIndex];
-        // Quickfix-Button nur anzeigen, wenn Handler existiert
-        const hasQuickfix = Boolean(quickfixRegistry[f.id]);
-        let quickfixLabel = 'Quickfix anwenden';
-        if (f.id === 'list-fake') quickfixLabel = 'In Liste umwandeln';
-        if (f.id === 'list-single-item') quickfixLabel = 'In Absatz umwandeln';
-        if (f.id === 'blank-paragraphs') quickfixLabel = 'Leere Absätze entfernen';
-        if (f.id === 'text-bold-as-heading') quickfixLabel = 'In Überschrift umwandeln';
-        if (f.id === 'text-bold-too-long') quickfixLabel = 'Fettung entfernen';
-        if (f.id === 'text-too-many-spaces') quickfixLabel = 'Leerzeichen bereinigen';
-        if (f.id === 'link-generic-text') quickfixLabel = 'Linktext bearbeiten';
+        const fix = fixFor(f);
         return `<div class="for-a11y-dlg">` +
-            `<div class="for-a11y-dlg__progress">Befund ${currentIndex + 1} von ${remaining.length}</div>` +
+            `<div class="for-a11y-dlg__progress">Befund ${currentIndex + 1} von ${remaining.length} · ${escHtml(summary())}</div>` +
             `<div class="for-a11y-dlg__head">` +
                 `<span class="for-a11y-dlg__badge for-a11y-dlg__badge--${f.severity}">` +
                     `${SEVERITY_ICON[f.severity]} ${escHtml(SEVERITY_LABEL[f.severity])}` +
@@ -1351,12 +571,13 @@ function openReportDialog(editor: any, findings: Finding[]): void {
             `<p class="for-a11y-dlg__msg">${escHtml(f.message)}</p>` +
             `<div class="for-a11y-dlg__preview-label">Betroffenes Element</div>` +
             `<pre class="for-a11y-dlg__preview for-a11y-dlg__preview--${f.severity}">${escHtml(f.preview)}</pre>` +
-            (hasQuickfix ? `<button type="button" class="for-a11y-btn for-a11y-dlg__quickfix" data-act="quickfix">${quickfixLabel}</button>` : '') +
+            (fix ? `<button type="button" class="for-a11y-btn for-a11y-dlg__quickfix" data-act="quickfix">${escHtml(fix.label)}</button>` : '') +
         `</div>`;
     };
 
     const render = () => {
         const hasCurrent = remaining.length > 0;
+        const focused = panel.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('data-act') : null;
         const bodyHtml = viewMode === 'list' ? renderListViewHtml() : renderBodyHtml();
         panel.innerHTML =
             `<div class="for-a11y-panel__drag" data-role="drag">` +
@@ -1365,7 +586,7 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 `<button type="button" class="for-a11y-panel__view-toggle" data-act="toggle-view" aria-label="Ansicht umschalten" title="${viewMode === 'sequential' ? 'Zur Liste wechseln' : 'Zur Sequenzansicht wechseln'}">${viewMode === 'sequential' ? '☰' : '⊕'}</button>` +
                 `<button type="button" class="for-a11y-panel__close" data-act="close" aria-label="Schließen" title="Schließen">✕</button>` +
             `</div>` +
-            `<div class="for-a11y-panel__body">${bodyHtml}</div>` +
+            `<div class="for-a11y-panel__body" aria-live="polite">${bodyHtml}</div>` +
             `<div class="for-a11y-panel__foot">` +
                 (hasCurrent && viewMode === 'sequential' ? (
                     `<button type="button" class="for-a11y-btn for-a11y-btn--nav" data-act="prev" ${currentIndex <= 0 ? 'disabled' : ''} title="Vorheriger Befund">◀</button>` +
@@ -1376,6 +597,10 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 `<span class="for-a11y-spacer"></span>` +
                 `<button type="button" class="for-a11y-btn" data-act="recheck">Neu prüfen</button>` +
             `</div>`;
+        if (focused) {
+            const again = (panel.querySelector(`[data-act="${focused}"]:not(:disabled)`) || panel.querySelector('[data-act="close"]')) as HTMLElement | null;
+            if (again) again.focus({ preventScroll: true });
+        }
     };
 
     const focusCurrent = () => {
@@ -1388,9 +613,9 @@ function openReportDialog(editor: any, findings: Finding[]): void {
 
     // Klick-Delegation
     panel.addEventListener('click', (ev) => {
-        const t = (ev.target as HTMLElement).closest('[data-act], .for-a11y-btn--primary') as HTMLElement | null;
+        const t = (ev.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
         if (!t) return;
-        const act = t.getAttribute('data-act') || (t.classList.contains('for-a11y-btn--primary') ? 'quickfix' : null);
+        const act = t.getAttribute('data-act');
         
         // List-View spezifische Actions
         if (viewMode === 'list') {
@@ -1406,14 +631,10 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                         }
                         return;
                     case 'quickfix':
-                        if (f && f.id && quickfixRegistry[f.id]) {
-                            quickfixRegistry[f.id](f, editor);
-                            remaining = runAudit(editor.getBody() as HTMLElement, editor);
-                            render();
-                        }
+                        applyFix(f, idx);
                         return;
                     case 'ignore-list':
-                        fireEvent('A11ycheckIgnore', { issue: f });
+                        ignore(f);
                         remaining.splice(idx, 1);
                         applyMarkers(editor, remaining);
                         render();
@@ -1448,7 +669,7 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 break;
             case 'ignore':
                 if (curr) {
-                    fireEvent('A11ycheckIgnore', { issue: curr });
+                    ignore(curr);
                     remaining.splice(currentIndex, 1);
                     if (currentIndex >= remaining.length) currentIndex = Math.max(0, remaining.length - 1);
                     applyMarkers(editor, remaining);
@@ -1462,21 +683,14 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 }
                 break;
             case 'recheck':
-                remaining = runAudit(editor.getBody() as HTMLElement, editor);
+                ignored.clear();
+                remaining = audit();
                 currentIndex = 0;
                 applyMarkers(editor, remaining);
                 break;
             case 'quickfix':
-                if (curr && curr.id && quickfixRegistry[curr.id]) {
-                    quickfixRegistry[curr.id](curr, editor);
-                    // Nach Quickfix neu prüfen
-                    remaining = runAudit(editor.getBody() as HTMLElement, editor);
-                    currentIndex = 0;
-                    applyMarkers(editor, remaining);
-                    render();
-                    focusCurrent();
-                }
-                break;
+                if (curr) applyFix(curr, currentIndex);
+                return;
         }
         render();
         focusCurrent();
@@ -1514,6 +728,16 @@ function openReportDialog(editor: any, findings: Finding[]): void {
     };
     panel.addEventListener('mousedown', onDragStart);
 
+    // Tastatur: Esc schließt; der Fokus bleibt nach dem Neuzeichnen auf derselben Schaltfläche
+    panel.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closePanel();
+            editor.focus();
+        }
+    });
+
     // Reposition bei Viewport-Resize, falls das Panel sonst rausläuft.
     window.addEventListener('resize', onResize);
 
@@ -1526,6 +750,8 @@ function openReportDialog(editor: any, findings: Finding[]): void {
 
     applyMarkers(editor, remaining);
     fireEvent('A11ycheckStart', { total: remaining.length });
+    const start = panel.querySelector('[data-act="next"]:not(:disabled), [data-act="quickfix"], [data-act="recheck"]') as HTMLElement | null;
+    if (start) start.focus({ preventScroll: true });
     setTimeout(focusCurrent, 80);
 }
 
@@ -1542,6 +768,15 @@ function runAndShow(editor: any): void {
 
 const Plugin = (): void => {
     tinymce.PluginManager.add('for_a11y', (editor: any) => {
+
+        editor.options.register('a11y_content_background', { processor: 'string', default: '#ffffff' });
+        editor.options.register('a11y_content_color', { processor: 'string', default: '#222222' });
+
+        // Markierungen gehören nie in den gespeicherten Inhalt
+        editor.on('PreInit', () => {
+            editor.serializer.addTempAttr('data-mce-a11y-mark');
+            editor.serializer.addTempAttr('data-mce-a11y-active');
+        });
 
         editor.addCommand('forA11yCheck', () => runAndShow(editor));
 
@@ -1582,7 +817,9 @@ const Plugin = (): void => {
             toggleaudit: () => {
                 runAndShow(editor);
             },
-            getReport: (): Array<{ id: string; severity: Severity; title: string; message: string; element: HTMLElement; preview: string }> => {
+            /** Regeln für Einstellungsseiten */
+            getRules: (): RuleInfo[] => RULES.slice(),
+            getReport: (): Finding[] => {
                 const body = editor.getBody();
                 if (!body) return [];
                 return runAudit(body as HTMLElement, editor);

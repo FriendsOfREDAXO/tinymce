@@ -551,3 +551,19 @@ tinymce_designer_opt_list_bullet_styles = Bullet lists
 tinymce_designer_opt_toc_settings = Table of contents
 tinymce_designer_opt_toc_hint = Defaults for newly inserted tables of contents. Depth is the last level: 3 = up to h3. Existing ones keep their settings.
 tinymce_designer_opt_layout_hint = The rules apply on paste and when saving edited texts; texts that were only opened stay unchanged.
+tinymce_designer_opt_group_size = Size
+tinymce_designer_opt_group_bars = Bars
+tinymce_designer_opt_group_language = Language
+tinymce_designer_opt_help_autoresize = Between min and max height.
+tinymce_designer_opt_help_height = Pixels or e.g. <code>30em</code>
+tinymce_designer_opt_help_width = Pixels or e.g. <code>100%</code>; empty = full width
+tinymce_designer_opt_help_toolbar_mode = When not all tools fit in one row
+tinymce_designer_opt_a11y = Accessibility check
+tinymce_designer_opt_a11y_hint = What the checker reports. It only runs on demand and changes nothing by itself.
+tinymce_designer_opt_a11y_error = Errors
+tinymce_designer_opt_a11y_warn = Warnings
+tinymce_designer_opt_a11y_info = Hints
+tinymce_designer_opt_a11y_contrast = Contrast
+tinymce_designer_opt_a11y_contrast_hint = Website colours against which colours set in the text are checked.
+tinymce_designer_opt_a11y_background = Page background
+tinymce_designer_opt_a11y_color = Text colour

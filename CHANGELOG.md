@@ -16,8 +16,12 @@ Version 8.20.0
   * Vorlagen „Minimal“, „Standard“, „Umfangreich“.
 * Der Designer ändert **nur die betroffenen Eigenschaften** im Profiltext. Kommentare, Funktionen (`setup`, Callbacks) und eigene Optionen bleiben Zeichen für Zeichen erhalten; jede Änderung wird vorher geprüft. Profil-Assistent und Textfeld bleiben wie bisher und werden abgeglichen.
 
+* **`for_a11y` erweitert** – 18 neue Prüfungen, u. a. Farbkontrast, Links ohne Ziel, fehlende Sprungziele, nichtssagende alt-Texte, Untertitel und Autoplay, leere Kopfzellen, Abkürzungen, Unterstreichung, Blocksatz, doppelte IDs. Fast jeder Befund hat einen Quickfix (z. B. Alt-Text-Dialog, Kopfzeile setzen, Ebene anpassen). Regeln im Profil-Designer einzeln abschaltbar. Panel per Tastatur bedienbar.
+
 ### Fixes
 
+* **`for_a11y`: Quickfixes konnten Inhalte verlieren** – „Leere Absätze entfernen“ löschte Absätze, die nur ein Bild enthielten; „In Liste umwandeln“ hielt „3. März“ oder „z. B.“ für Listenpunkte und entfernte den Anfang; Links und Formatierungen gingen beim Umwandeln verloren. Behoben, und jeder Quickfix ist jetzt mit Rückgängig umkehrbar.
+* `for_a11y`: Fehlalarme beseitigt (Vorschaubilder von Videos, Inhaltsverzeichnis, Fußnoten, `scope` bei einfacher Kopfzeile, fette Tabellenzellen, Überschriften mit beschriebenem Bild); Markierungen gelangen nicht mehr in den gespeicherten Inhalt; Ignoriertes bleibt nach einem Quickfix ignoriert.
 * **Layout-Regeln** (`for_layout_rules_*`) waren im Profil-Assistenten und in der Doku vorhanden, wurden aber nie ausgeführt. Jetzt greifen sie – beim Einfügen und beim Speichern bearbeiteter Texte; nur geöffnete Texte bleiben unverändert. Ohne Eintrag im Profil ist jede Regel aus. **Bitte prüfen:** Profile, in denen die Regeln schon standen, wenden sie ab jetzt an.
 * **`for_chars_symbols_disable_emoticons`** wirkt wieder (seit 8.7.0 ohne Funktion).
 * **`toc_depth`, `toc_header`, `toc_class`** werden von `for_toc` für neu eingefügte Verzeichnisse übernommen; vorhandene behalten ihre Einstellungen. `toc_depth` ist die letzte Ebene (3 = bis h3).
