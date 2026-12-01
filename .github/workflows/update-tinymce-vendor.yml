@@ -5,23 +5,27 @@ on:
   schedule:
     - cron: '0 2 * * 1' # Jeden Montag um 2:00 Uhr UTC
 
+permissions:
+  contents: write
+  pull-requests: write
+
 jobs:
   check-and-update:
     runs-on: ubuntu-latest
     
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
       
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
       
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10
       
@@ -87,7 +91,9 @@ jobs:
         run: |
           LATEST="${{ steps.latest-version.outputs.latest }}"
           LATEST_I18N="${{ steps.latest-version.outputs.latest_i18n }}"
-          pnpm add tinymce@$LATEST tinymce-i18n@$LATEST_I18N
+          pnpm add -w --ignore-scripts tinymce@$LATEST tinymce-i18n@$LATEST_I18N
+          # pnpm add installiert nur das Root-Paket – die Plugins brauchen ihre eigenen Abhängigkeiten (z. B. markdown-it)
+          pnpm install --ignore-scripts
       
       - name: Build assets
         if: steps.compare.outputs.needs_update == 'true'
@@ -95,7 +101,7 @@ jobs:
       
       - name: Create Pull Request
         if: steps.compare.outputs.needs_update == 'true'
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "Update TinyMCE vendor auf Version ${{ steps.latest-version.outputs.latest }}"
@@ -111,7 +117,6 @@ jobs:
             - TinyMCE: `${{ steps.current-version.outputs.current }}` → `${{ steps.latest-version.outputs.latest }}`
             - TinyMCE i18n: `${{ steps.current-version.outputs.current_i18n }}` → `${{ steps.latest-version.outputs.latest_i18n }}`
             - `package.json` aktualisiert
-            - `pnpm-lock.yaml` aktualisiert
             - Neue Assets wurden gebaut und committet
             
             **Bitte prüfen:**
