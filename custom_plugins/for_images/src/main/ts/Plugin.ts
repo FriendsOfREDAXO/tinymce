@@ -26,26 +26,37 @@ type ImageKeyDownHandler = (e: KeyboardEvent) => void;
 type ImageEventHandler = (e: ClipboardEvent) => void;
 
 /* ================================================================== */
+/*  Sprache: Deutsch bei language de*, sonst Englisch                  */
+/* ================================================================== */
+
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: Editor): boolean =>
+  /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: Editor, de: string, en: string): string => (isGerman(editor) ? de : en);
+
+/* ================================================================== */
 /*  Default Presets (used if none configured)                          */
 /* ================================================================== */
 
-const defaultWidthPresets: Preset[] = [
+const defaultWidthPresets = (editor: Editor): Preset[] => [
   { label: 'Original', class: '' },
-  { label: 'Klein (150px)', class: 'img-width-small' },
-  { label: 'Mittel (300px)', class: 'img-width-medium' },
-  { label: 'Groß (600px)', class: 'img-width-large' },
+  { label: tr(editor, 'Klein (150px)', 'Small (150px)'), class: 'img-width-small' },
+  { label: tr(editor, 'Mittel (300px)', 'Medium (300px)'), class: 'img-width-medium' },
+  { label: tr(editor, 'Groß (600px)', 'Large (600px)'), class: 'img-width-large' },
   { label: '100%', class: 'img-width-full' },
 ];
 
-const defaultAlignPresets: Preset[] = [
-  { label: 'Keine', class: '' },
-  { label: 'Links', class: 'img-align-left' },
-  { label: 'Rechts', class: 'img-align-right' },
-  { label: 'Zentriert', class: 'img-align-center' },
+const defaultAlignPresets = (editor: Editor): Preset[] => [
+  { label: tr(editor, 'Keine', 'None'), class: '' },
+  { label: tr(editor, 'Links', 'Left'), class: 'img-align-left' },
+  { label: tr(editor, 'Rechts', 'Right'), class: 'img-align-right' },
+  { label: tr(editor, 'Zentriert', 'Centered'), class: 'img-align-center' },
 ];
 
-const defaultEffectPresets: Preset[] = [
-  { label: 'Kein Effekt', class: '' },
+const defaultEffectPresets = (editor: Editor): Preset[] => [
+  { label: tr(editor, 'Kein Effekt', 'No effect'), class: '' },
 ];
 
 /* ================================================================== */
@@ -74,9 +85,9 @@ class ConfigCache {
       Array.isArray(val) && val.length > 0 ? val : fallback;
 
     this.cache = {
-      widthPresets: pick(getOption('imagewidth_presets'), defaultWidthPresets),
-      alignPresets: pick(getOption('imagealign_presets'), defaultAlignPresets),
-      effectPresets: pick(getOption('imageeffect_presets'), defaultEffectPresets),
+      widthPresets: pick(getOption('imagewidth_presets'), defaultWidthPresets(this.editor)),
+      alignPresets: pick(getOption('imagealign_presets'), defaultAlignPresets(this.editor)),
+      effectPresets: pick(getOption('imageeffect_presets'), defaultEffectPresets(this.editor)),
     };
     return this.cache;
   }
@@ -854,13 +865,21 @@ const setup = (editor: Editor, _url: string): void => {
       editor.notificationManager.open({
         type: 'warning',
         text: cke5Import
-          ? 'Hinweis: Dieser Inhalt enthielt Bildmarkup aus dem alten CKEditor 5. ' +
+          ? tr(editor,
+            'Hinweis: Dieser Inhalt enthielt Bildmarkup aus dem alten CKEditor 5. ' +
             'Ausrichtung und Breite wurden automatisch übernommen. Bitte die Bilder ' +
-            'kurz prüfen und den Beitrag speichern, damit das Markup einheitlich wird.'
-          : 'Hinweis: Dieser Inhalt enthält Bildmarkup aus dem alten CKEditor 5 (z. B. ' +
+            'kurz prüfen und den Beitrag speichern, damit das Markup einheitlich wird.',
+            'Note: this content contained image markup from the old CKEditor 5. ' +
+            'Alignment and width were taken over automatically. Please check the images ' +
+            'briefly and save, so that the markup becomes consistent.')
+          : tr(editor,
+            'Hinweis: Dieser Inhalt enthält Bildmarkup aus dem alten CKEditor 5 (z. B. ' +
             'figure.image, image-style-…). Bitte die betroffenen Bilder mit der neuen ' +
             'Bildformatierungs-Toolbar (Breite, Ausrichtung, Effekte) erneut formatieren ' +
             'und den Beitrag speichern, damit das Markup einheitlich wird.',
+            'Note: this content contains image markup from the old CKEditor 5 (e.g. ' +
+            'figure.image, image-style-…). Please format these images again with the new ' +
+            'image toolbar (width, alignment, effects) and save, so that the markup becomes consistent.'),
         closeButton: true,
         timeout: 12000,
       });
@@ -926,7 +945,7 @@ const setup = (editor: Editor, _url: string): void => {
     if (doc) {
       const style = doc.createElement('style');
       style.setAttribute('data-for-images-plugin', '1');
-      style.textContent = contentStyles;
+      style.textContent = contentStyles.replace("'Bildunterschrift eingeben...'", JSON.stringify(tr(editor, 'Bildunterschrift eingeben...', 'Enter caption...')));
       doc.head.appendChild(style);
     }
     
@@ -1146,7 +1165,7 @@ const setup = (editor: Editor, _url: string): void => {
   /* WIDTH MENU */
   editor.ui.registry.addMenuButton('imagewidth', {
     icon: 'resize',
-    tooltip: 'Bildbreite',
+    tooltip: tr(editor, 'Bildbreite', 'Image width'),
     fetch: (callback: (items: any[]) => void) => {
       const img = getSelectedImg(editor);
       if (!img) { callback([]); return; }
@@ -1164,7 +1183,7 @@ const setup = (editor: Editor, _url: string): void => {
   /* ALIGNMENT TOGGLE BUTTONS */
   editor.ui.registry.addToggleButton('for_imagealignleft', {
     icon: 'for_imagealignleft_icon',
-    tooltip: 'Bild links',
+    tooltip: tr(editor, 'Bild links', 'Image left'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
@@ -1192,7 +1211,7 @@ const setup = (editor: Editor, _url: string): void => {
 
   editor.ui.registry.addToggleButton('for_imagealigncenter', {
     icon: 'for_imagealigncenter_icon',
-    tooltip: 'Bild zentrieren',
+    tooltip: tr(editor, 'Bild zentrieren', 'Center image'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
@@ -1220,7 +1239,7 @@ const setup = (editor: Editor, _url: string): void => {
 
   editor.ui.registry.addToggleButton('for_imagealignright', {
     icon: 'for_imagealignright_icon',
-    tooltip: 'Bild rechts',
+    tooltip: tr(editor, 'Bild rechts', 'Image right'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
@@ -1248,7 +1267,7 @@ const setup = (editor: Editor, _url: string): void => {
 
   editor.ui.registry.addButton('for_imagealignnone', {
     icon: 'for_imagealignnone_icon',
-    tooltip: 'Ausrichtung entfernen',
+    tooltip: tr(editor, 'Ausrichtung entfernen', 'Remove alignment'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
@@ -1260,7 +1279,7 @@ const setup = (editor: Editor, _url: string): void => {
   /* EFFECTS MENU */
   editor.ui.registry.addMenuButton('imageeffect', {
     icon: 'color-picker',
-    tooltip: 'Bild-Effekte',
+    tooltip: tr(editor, 'Bild-Effekte', 'Image effects'),
     fetch: (callback: (items: any[]) => void) => {
       const img = getSelectedImg(editor);
       if (!img) { callback([]); return; }
@@ -1278,11 +1297,11 @@ const setup = (editor: Editor, _url: string): void => {
   /* DIALOG BUTTON */
   editor.ui.registry.addButton('imagewidthdialog', {
     icon: 'for_imagedialog',
-    tooltip: 'Bildformatierung',
+    tooltip: tr(editor, 'Bildformatierung', 'Image formatting'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) {
-        editor.notificationManager.open({ text: 'Bitte zuerst ein Bild auswählen.', type: 'warning', timeout: 3000 });
+        editor.notificationManager.open({ text: tr(editor, 'Bitte zuerst ein Bild auswählen.', 'Please select an image first.'), type: 'warning', timeout: 3000 });
         return;
       }
 
@@ -1311,20 +1330,20 @@ const setup = (editor: Editor, _url: string): void => {
       });
 
       const bodyItems: any[] = [
-        { type: 'selectbox', name: 'widthClass', label: 'Breite', items: widthOptions },
-        { type: 'selectbox', name: 'alignClass', label: 'Ausrichtung', items: alignOptions }
+        { type: 'selectbox', name: 'widthClass', label: tr(editor, 'Breite', 'Width'), items: widthOptions },
+        { type: 'selectbox', name: 'alignClass', label: tr(editor, 'Ausrichtung', 'Alignment'), items: alignOptions }
       ];
       if (effectCheckboxes.length > 0) {
         bodyItems.push({ type: 'bar', items: effectCheckboxes });
       }
 
       editor.windowManager.open({
-        title: 'Bildformatierung',
+        title: tr(editor, 'Bildformatierung', 'Image formatting'),
         size: 'normal',
         body: { type: 'panel', items: bodyItems },
         buttons: [
-          { type: 'cancel', name: 'cancel', text: 'Abbrechen' },
-          { type: 'submit', name: 'save', text: 'Übernehmen', primary: true }
+          { type: 'cancel', name: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+          { type: 'submit', name: 'save', text: tr(editor, 'Übernehmen', 'Apply'), primary: true }
         ],
         initialData,
         onSubmit: (api: any) => {
@@ -1361,33 +1380,33 @@ const setup = (editor: Editor, _url: string): void => {
   /* ALT TEXT BUTTON */
   editor.ui.registry.addToggleButton('imagealt', {
     icon: 'accessibility-check',
-    tooltip: 'Alt-Text bearbeiten',
+    tooltip: tr(editor, 'Alt-Text bearbeiten', 'Edit alt text'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
       const currentAlt = img.getAttribute('alt') || '';
       
       editor.windowManager.open({
-        title: 'Alt-Text (Bildbeschreibung)',
+        title: tr(editor, 'Alt-Text (Bildbeschreibung)', 'Alt text (image description)'),
         body: {
           type: 'panel',
           items: [
             {
               type: 'input',
               name: 'alttext',
-              label: 'Beschreibung für Screenreader',
-              placeholder: 'z.B. "Rotes Auto vor blauem Himmel"'
+              label: tr(editor, 'Beschreibung für Screenreader', 'Description for screen readers'),
+              placeholder: tr(editor, 'z.B. "Rotes Auto vor blauem Himmel"', 'e.g. "Red car in front of a blue sky"')
             },
             {
               type: 'htmlpanel',
-              html: '<p style="color:#666;font-size:12px;margin-top:8px;">Beschreiben Sie den Bildinhalt kurz und prägnant für Menschen die das Bild nicht sehen können.</p>'
+              html: '<p style="color:#666;font-size:12px;margin-top:8px;">' + tr(editor, 'Beschreiben Sie den Bildinhalt kurz und prägnant für Menschen die das Bild nicht sehen können.', 'Describe the image briefly and precisely for people who cannot see it.') + '</p>'
             }
           ]
         },
         initialData: { alttext: currentAlt },
         buttons: [
-          { type: 'cancel', text: 'Abbrechen' },
-          { type: 'submit', text: 'Speichern', primary: true }
+          { type: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+          { type: 'submit', text: tr(editor, 'Speichern', 'Save'), primary: true }
         ],
         onSubmit: (api: any) => {
           const data = api.getData();
@@ -1454,7 +1473,7 @@ const setup = (editor: Editor, _url: string): void => {
   /* CAPTION TOGGLE BUTTON */
   editor.ui.registry.addToggleButton('imagecaption', {
     icon: 'comment',
-    tooltip: 'Bildunterschrift',
+    tooltip: tr(editor, 'Bildunterschrift', 'Caption'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) return;
@@ -1498,12 +1517,12 @@ const setup = (editor: Editor, _url: string): void => {
    */
   editor.ui.registry.addButton('imageshowpool', {
     icon: 'gallery',
-    tooltip: 'Zeige Medium im Medienpool',
+    tooltip: tr(editor, 'Zeige Medium im Medienpool', 'Show file in media pool'),
     onAction: () => {
       const img = getSelectedImg(editor);
       const filename = img?.getAttribute('src')?.split('/').pop()?.split('?')[0] || '';
       if (!filename) {
-        editor.notificationManager.open({ text: 'Bitte zuerst ein Bild auswählen.', type: 'warning', timeout: 3000 });
+        editor.notificationManager.open({ text: tr(editor, 'Bitte zuerst ein Bild auswählen.', 'Please select an image first.'), type: 'warning', timeout: 3000 });
         return;
       }
       const bridge = (window as any).rex5MediaplaceBridge;
@@ -1526,11 +1545,11 @@ const setup = (editor: Editor, _url: string): void => {
    */
   editor.ui.registry.addButton('imageswappool', {
     icon: 'for_imageswappool_icon',
-    tooltip: 'Austauschen aus Medienpool',
+    tooltip: tr(editor, 'Austauschen aus Medienpool', 'Replace from media pool'),
     onAction: () => {
       const img = getSelectedImg(editor);
       if (!img) {
-        editor.notificationManager.open({ text: 'Bitte zuerst ein Bild auswählen.', type: 'warning', timeout: 3000 });
+        editor.notificationManager.open({ text: tr(editor, 'Bitte zuerst ein Bild auswählen.', 'Please select an image first.'), type: 'warning', timeout: 3000 });
         return;
       }
 
@@ -1550,7 +1569,7 @@ const setup = (editor: Editor, _url: string): void => {
 
       if (!imageAvailable) {
         editor.notificationManager.open({
-          text: 'Bild-Dialog nicht verfügbar – bitte das Plugin "image" im Profil aktivieren.',
+          text: tr(editor, 'Bild-Dialog nicht verfügbar – bitte das Plugin "image" im Profil aktivieren.', 'Image dialog not available – please enable the plugin "image" in the profile.'),
           type: 'warning',
           timeout: 5000
         });

@@ -27,6 +27,10 @@ interface LinkOption {
   attributes: Record<string, string>;
 }
 
+/** Bezeichnung des Menüs: deutsch bei language de*, sonst englisch */
+const linkPropsLabel = (editor: any): string =>
+  /^de/i.test(String(editor.options.get("language") || document.documentElement.lang || "de")) ? "Link-Eigenschaften" : "Link properties";
+
 const FORBIDDEN = /^(href|on.*)$/i;
 
 const toOption = (name: string, def: any): LinkOption | null => {
@@ -143,13 +147,13 @@ const register = (editor: any): void => {
 
   editor.ui.registry.addMenuButton(PLUGIN, {
     icon: PLUGIN,
-    tooltip: "Link-Eigenschaften",
+    tooltip: linkPropsLabel(editor),
     fetch: (callback: any) => callback(items()),
     onSetup: (api: any) => bind(editor, api, null),
   });
   editor.ui.registry.addNestedMenuItem(PLUGIN, {
     icon: PLUGIN,
-    text: "Link-Eigenschaften",
+    text: linkPropsLabel(editor),
     getSubmenuItems: items,
     onSetup: (api: any) => bind(editor, api, null),
   });
