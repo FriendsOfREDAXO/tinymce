@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Version 8.20.2
+--------------
+
+### Fixes
+
+* **`for_images` und `for_linkoptions` – Sprache:** Dialoge, Tooltips, Hinweise, Standard-Voreinstellungen und der Platzhalter der Bildunterschrift erscheinen auf Englisch, wenn das Profil (Option `language`) bzw. das Backend nicht Deutsch ist. Bei `language: de` bleibt alles wie bisher.
+
 Version 8.20.1
 --------------
 
