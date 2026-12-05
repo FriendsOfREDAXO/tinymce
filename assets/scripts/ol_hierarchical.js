@@ -26,6 +26,10 @@
         if (typeof tinymce === 'undefined') return;
         tinymce.on('SetupEditor', function (e) {
             var editor = e.editor;
+            // Deutsch bei Editorsprache de*, sonst Englisch (ohne Angabe: <html lang>, sonst Deutsch)
+            var editorLang = '';
+            try { editorLang = String(editor.options.get('language') || ''); } catch (err) { editorLang = ''; }
+            var isGerman = /^de/i.test(editorLang || document.documentElement.lang || 'de');
 
             var CSS_RULE =
                 'ol.ol-hierarchical{counter-reset:ol-hier-item;list-style:none;padding-left:1.75em;}' +
@@ -73,7 +77,7 @@
 
             editor.ui.registry.addToggleButton('olHierarchical', {
                 icon: 'ol-hierarchical',
-                tooltip: 'Nummerierung hierarchisch (1., 1.1., 1.1.1.)',
+                tooltip: isGerman ? 'Nummerierung hierarchisch (1., 1.1., 1.1.1.)' : 'Hierarchical numbering (1., 1.1., 1.1.1.)',
                 onAction: function () { editor.execCommand('olHierarchicalToggle'); },
                 onSetup: function (api) {
                     var handler = function () {
@@ -89,7 +93,7 @@
 
             editor.ui.registry.addMenuItem('olHierarchical', {
                 icon: 'ol-hierarchical',
-                text: 'Nummerierung hierarchisch',
+                text: isGerman ? 'Nummerierung hierarchisch' : 'Hierarchical numbering',
                 onAction: function () { editor.execCommand('olHierarchicalToggle'); }
             });
         });

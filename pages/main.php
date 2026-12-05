@@ -139,15 +139,15 @@ $content = '
             '</div>
         </div>
         <div class="col-md-3">
-            <aside class="tinymce-demo-sidebar" aria-label="Feature-Tipps">
+            <aside class="tinymce-demo-sidebar" aria-label="' . rex_i18n::msg('tinymce_demo_tips_label') . '">
                 <div class="panel panel-default">
-                    <div class="panel-heading"><i class="rex-icon fa-magic"></i> <strong>Zum Ausprobieren</strong></div>
+                    <div class="panel-heading"><i class="rex-icon fa-magic"></i> <strong>' . rex_i18n::msg('tinymce_demo_tips_title') . '</strong></div>
                     <div class="panel-body">
-                        <p class="help-block" style="margin-top:0">Alle Funktionen dieser Demo sind im mitgelieferten <strong>„demo"-Profil</strong> aktiv. Kopiere die Beispiele in den Editor links (oder tippe sie einfach ab) und schau, was passiert.</p>
-                        <p class="help-block" style="margin-top:0; font-size:90%;"><i class="rex-icon fa-lightbulb-o"></i> <strong>Wichtig bei Autoreplace:</strong> Nach dem Einfügen / Tippen muss <em>noch ein Leerzeichen</em> (oder Enter / Satzzeichen) folgen – erst dadurch wird die Ersetzung ausgelöst. Reines Einfügen reicht nicht.</p>
+                        <p class="help-block" style="margin-top:0">' . rex_i18n::rawMsg('tinymce_demo_tips_intro') . '</p>
+                        <p class="help-block" style="margin-top:0; font-size:90%;"><i class="rex-icon fa-lightbulb-o"></i> ' . rex_i18n::rawMsg('tinymce_demo_tips_autoreplace_note') . '</p>
 
                         <h5><i class="rex-icon fa-magic"></i> Autoreplace</h5>
-                        <p class="help-block">Tippen <em>oder</em> einfügen &rarr; danach <strong>Leertaste</strong> drücken, dann wird ersetzt:</p>
+                        <p class="help-block">' . rex_i18n::rawMsg('tinymce_demo_tips_autoreplace_help') . '</p>
                         <ul class="tinymce-demo-tips">
                             <li><code>(c) </code> &rarr; ©</li>
                             <li><code>(tm) </code> &rarr; ™</li>
@@ -156,53 +156,53 @@ $content = '
                             <li><code>+/- </code> &rarr; ±</li>
                             <li><code>1/2 </code> &rarr; ½</li>
                             <li><code>!= </code> &rarr; ≠ · <code>&lt;= </code> &rarr; ≤</li>
-                            <li><code>(kw12) </code> &rarr; KW 12 <em>(Demo-Regex)</em></li>
-                            <li><code>(tel) </code> &rarr; <em>Telefonnummer</em></li>
+                            <li><code>(kw12) </code> &rarr; KW 12 <em>(' . rex_i18n::msg('tinymce_demo_tips_demo_regex') . ')</em></li>
+                            <li><code>(tel) </code> &rarr; <em>' . rex_i18n::msg('tinymce_demo_tips_phone') . '</em></li>
                         </ul>
 
-                        <h5><i class="rex-icon fa-universal-access"></i> Barrierefreiheit</h5>
+                        <h5><i class="rex-icon fa-universal-access"></i> ' . rex_i18n::msg('tinymce_demo_tips_a11y') . '</h5>
                         <ul class="tinymce-demo-tips">
-                            <li>Toolbar-Button <strong>A11y</strong> &rarr; findet leere Links, fehlende Alt-Texte, generische Linktexte.</li>
-                            <li>Absatz markieren &rarr; Menü <em>Format &rarr; Sprache</em> setzt <code>lang=""</code>.</li>
-                            <li>Abkürzung markieren &rarr; <strong>abbr</strong>-Button (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>).</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_a11y_1') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_a11y_2') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_a11y_3') . '</li>
                         </ul>
 
-                        <h5><i class="rex-icon fa-picture-o"></i> Bilder</h5>
+                        <h5><i class="rex-icon fa-picture-o"></i> ' . rex_i18n::msg('tinymce_demo_tips_images') . '</h5>
                         <ul class="tinymce-demo-tips">
-                            <li>Bild einfügen &rarr; Context-Toolbar mit Breiten-/Ausrichtungs-/Effekt-Presets.</li>
-                            <li><strong>Alt-Text</strong>-Dialog direkt am Bild.</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_images_1') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_images_2') . '</li>
                         </ul>
 
-                        <h5><i class="rex-icon fa-youtube-play"></i> Medien &amp; Embeds</h5>
+                        <h5><i class="rex-icon fa-youtube-play"></i> ' . rex_i18n::rawMsg('tinymce_demo_tips_media') . '</h5>
                         <ul class="tinymce-demo-tips">
-                            <li><em>Einfügen &rarr; oEmbed</em>: YouTube-/Vimeo-URL einfügen &rarr; Live-Vorschau.</li>
-                            <li><em>Einfügen &rarr; HTML Embed</em>: beliebiges HTML einbinden.</li>
-                            <li><em>Einfügen &rarr; Video</em>: lokales MP4 aus Mediapool.</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_media_1') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_media_2') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_media_3') . '</li>
                         </ul>
 
-                        <h5><i class="rex-icon fa-list-ol"></i> Struktur</h5>
+                        <h5><i class="rex-icon fa-list-ol"></i> ' . rex_i18n::msg('tinymce_demo_tips_structure') . '</h5>
                         <ul class="tinymce-demo-tips">
-                            <li><strong>ToC</strong>: Headlines anlegen &rarr; Inhaltsverzeichnis synchronisiert sich live.</li>
-                            <li><strong>Fußnote</strong>: Button <em>Fußnote</em> in der Toolbar fügt Ref+Eintrag ein.</li>
-                            <li><strong>Checkliste</strong>: Menü <em>Einfügen &rarr; Checkliste</em>.</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_structure_1') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_structure_2') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_structure_3') . '</li>
                         </ul>
 
-                        <h5><i class="rex-icon fa-font"></i> Zeichen &amp; Symbole</h5>
+                        <h5><i class="rex-icon fa-font"></i> ' . rex_i18n::rawMsg('tinymce_demo_tips_chars') . '</h5>
                         <ul class="tinymce-demo-tips">
-                            <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> öffnet Picker (Zeichen / Emoji / Typografie).</li>
-                            <li>Text markieren &rarr; Tab <em>Typografie</em> &rarr; Anführungszeichen, en-Dash, NBSP vor Einheiten.</li>
-                            <li>Toggle <strong>Unsichtbares anzeigen</strong> &rarr; nbsp, shy, zwsp werden sichtbar.</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_chars_1') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_chars_2') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_chars_3') . '</li>
                         </ul>
 
-                        <h5><i class="rex-icon fa-clipboard"></i> Paste-Helfer</h5>
+                        <h5><i class="rex-icon fa-clipboard"></i> ' . rex_i18n::msg('tinymce_demo_tips_paste') . '</h5>
                         <ul class="tinymce-demo-tips">
-                            <li>Aus Word/Google&nbsp;Docs einfügen &rarr; automatische Bereinigung.</li>
-                            <li>Bild aus Zwischenablage &rarr; landet im Mediapool.</li>
-                            <li>Markdown einfügen: Menü <em>Einfügen &rarr; Markdown einfügen…</em>.</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_paste_1') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_paste_2') . '</li>
+                            <li>' . rex_i18n::rawMsg('tinymce_demo_tips_paste_3') . '</li>
                         </ul>
 
                         <p class="help-block" style="margin-top:12px; border-top:1px solid var(--rex-panel-border-color,#ddd); padding-top:8px;">
-                            <i class="rex-icon fa-cog"></i> Die Features dieses Demos werden vom „demo"-Profil geliefert (nicht bearbeitbar). Lege unter <em>TinyMCE &rarr; Editor Profile</em> ein neues Profil an – oder dupliziere das Demo-Profil – und nutze den Profil-Assistenten. Er kennt inzwischen auch die Autoreplace-Regeln.
+                            <i class="rex-icon fa-cog"></i> ' . rex_i18n::rawMsg('tinymce_demo_tips_footer') . '
                         </p>
                     </div>
                 </div>

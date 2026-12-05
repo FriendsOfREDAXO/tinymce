@@ -29,6 +29,13 @@ import MarkdownIt from 'markdown-it';
 
 declare const tinymce: any;
 
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
 // --------------------------------------------------------------
 //  Markdown-it Konfiguration
 // --------------------------------------------------------------
@@ -149,7 +156,7 @@ export default function Plugin(): void {
 
         const openDialog = (): void => {
             editor.windowManager.open({
-                title: 'Markdown einfügen',
+                title: tr(editor, 'Markdown einfügen', 'Insert Markdown'),
                 size: 'large',
                 body: {
                     type: 'panel',
@@ -158,8 +165,13 @@ export default function Plugin(): void {
                             type: 'htmlpanel',
                             html:
                                 '<p style="margin:0 0 .5em 0;color:#666;font-size:12px;">' +
-                                'Markdown einfügen (CommonMark + GFM). Tasklisten werden zu ' +
-                                'Feature-Checklisten, fenced Code wird als Codesample eingesetzt.' +
+                                tr(
+                                    editor,
+                                    'Markdown einfügen (CommonMark + GFM). Tasklisten werden zu ' +
+                                        'Feature-Checklisten, fenced Code wird als Codesample eingesetzt.',
+                                    'Paste Markdown (CommonMark + GFM). Task lists become ' +
+                                        'feature checklists, fenced code is inserted as a code sample.'
+                                ) +
                                 '</p>',
                         },
                         {
@@ -171,8 +183,8 @@ export default function Plugin(): void {
                     ],
                 },
                 buttons: [
-                    { type: 'cancel', text: 'Abbrechen' },
-                    { type: 'submit', text: 'Einfügen', primary: true },
+                    { type: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+                    { type: 'submit', text: tr(editor, 'Einfügen', 'Insert'), primary: true },
                 ],
                 initialData: { markdown: '' },
                 onSubmit: (api: any) => {
@@ -196,13 +208,13 @@ export default function Plugin(): void {
 
         editor.ui.registry.addButton('for_markdown_paste', {
             icon: 'for-markdown',
-            tooltip: 'Markdown einfügen',
+            tooltip: tr(editor, 'Markdown einfügen', 'Insert Markdown'),
             onAction: openDialog,
         });
 
         editor.ui.registry.addMenuItem('for_markdown_paste', {
             icon: 'for-markdown',
-            text: 'Markdown einfügen\u2026',
+            text: tr(editor, 'Markdown einfügen\u2026', 'Insert Markdown\u2026'),
             onAction: openDialog,
         });
 

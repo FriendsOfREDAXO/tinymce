@@ -44,7 +44,7 @@ final class Cke5Converter
         if (null === $data) {
             return [
                 'formats' => [],
-                'warnings' => ['Ungültiges JSON: ' . json_last_error_msg()],
+                'warnings' => [\rex_i18n::rawMsg('tinymce_stylesets_cke5_invalid_json', json_last_error_msg())],
             ];
         }
 
@@ -52,7 +52,7 @@ final class Cke5Converter
         self::walk($data, $items, $warnings);
 
         if ([] === $items) {
-            $warnings[] = 'Keine verwertbaren Styles erkannt.';
+            $warnings[] = \rex_i18n::rawMsg('tinymce_stylesets_cke5_no_styles');
             return ['formats' => [], 'warnings' => $warnings];
         }
 

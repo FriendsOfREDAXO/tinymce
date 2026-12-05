@@ -47,7 +47,8 @@ const HEADING_ID_PREFIX = 'for-toc-';
 
 const DEFAULT_MIN = 2;
 const DEFAULT_MAX = 4;
-const DEFAULT_TITLE = 'Inhalt';
+const DEFAULT_TITLE_DE = 'Inhalt';
+const DEFAULT_TITLE_EN = 'Contents';
 const DEFAULT_ORDERED = true;
 
 /** Vorgaben des Profils (toc_depth, toc_header, toc_class) für neu eingefügte Verzeichnisse */
@@ -56,6 +57,16 @@ interface TocDefaults {
     titleTag: string;
     className: string;
 }
+
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
+/** Vorgabe-Titel des Verzeichnisses je nach Editorsprache */
+const defaultTitle = (editor: any): string => tr(editor, DEFAULT_TITLE_DE, DEFAULT_TITLE_EN);
 
 const TITLE_TAGS = ['p', 'div', 'strong', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
@@ -111,14 +122,14 @@ function slugify(raw: string): string {
         .substring(0, 80) || 'abschnitt';
 }
 
-function readSettings(toc: HTMLElement | null, defaults?: TocDefaults): TocSettings {
+function readSettings(editor: any, toc: HTMLElement | null, defaults?: TocDefaults): TocSettings {
     if (!toc) {
         const max = defaults?.max ?? DEFAULT_MAX;
-        return { min: Math.min(DEFAULT_MIN, max), max, title: DEFAULT_TITLE, ordered: DEFAULT_ORDERED };
+        return { min: Math.min(DEFAULT_MIN, max), max, title: defaultTitle(editor), ordered: DEFAULT_ORDERED };
     }
     const min = parseInt(toc.getAttribute(DATA_MIN) ?? String(DEFAULT_MIN), 10) || DEFAULT_MIN;
     const max = parseInt(toc.getAttribute(DATA_MAX) ?? String(DEFAULT_MAX), 10) || DEFAULT_MAX;
-    const title = toc.getAttribute(DATA_TITLE) ?? DEFAULT_TITLE;
+    const title = toc.getAttribute(DATA_TITLE) ?? defaultTitle(editor);
     const ordered = toc.getAttribute(DATA_ORDERED) !== '0';
     return { min: Math.max(1, Math.min(6, min)), max: Math.max(1, Math.min(6, max)), title, ordered };
 }
@@ -168,20 +179,20 @@ function collectHeadings(editor: any, settings: TocSettings): TocHeading[] {
     return out;
 }
 
-function renderTocInner(doc: Document, headings: TocHeading[], settings: TocSettings, titleTag: string): DocumentFragment {
+function renderTocInner(editor: any, doc: Document, headings: TocHeading[], settings: TocSettings, titleTag: string): DocumentFragment {
     const frag = doc.createDocumentFragment();
 
     const title = doc.createElement(titleTag);
     title.className = TOC_TITLE_CLASS;
     title.setAttribute('contenteditable', 'false');
-    title.textContent = settings.title || DEFAULT_TITLE;
+    title.textContent = settings.title || defaultTitle(editor);
     frag.appendChild(title);
 
     if (headings.length === 0) {
         const empty = doc.createElement('p');
         empty.className = TOC_TITLE_CLASS + '__empty';
         empty.setAttribute('contenteditable', 'false');
-        empty.textContent = '— keine passenden Überschriften gefunden —';
+        empty.textContent = tr(editor, '— keine passenden Überschriften gefunden —', '— no matching headings found —');
         frag.appendChild(empty);
         return frag;
     }
@@ -261,13 +272,13 @@ function renderToc(editor: any, toc: HTMLElement, settings: TocSettings): void {
     const oldTitle = toc.querySelector('.' + TOC_TITLE_CLASS);
     const titleTag = oldTitle ? oldTitle.nodeName.toLowerCase() : readDefaults(editor).titleTag;
     while (toc.firstChild) toc.removeChild(toc.firstChild);
-    toc.appendChild(renderTocInner(doc, headings, settings, titleTag));
+    toc.appendChild(renderTocInner(editor, doc, headings, settings, titleTag));
 }
 
 function syncToc(editor: any): void {
     const toc = getToc(editor);
     if (!toc) return;
-    const settings = readSettings(toc);
+    const settings = readSettings(editor, toc);
     renderToc(editor, toc, settings);
 }
 
@@ -290,18 +301,18 @@ function insertToc(editor: any, settings: TocSettings): void {
 
 function openSettingsDialog(editor: any): void {
     const toc = getToc(editor);
-    const current = readSettings(toc, readDefaults(editor));
+    const current = readSettings(editor, toc, readDefaults(editor));
     editor.windowManager.open({
-        title: 'Inhaltsverzeichnis',
+        title: tr(editor, 'Inhaltsverzeichnis', 'Table of contents'),
         size: 'normal',
         body: {
             type: 'panel',
             items: [
-                { type: 'input', name: 'title', label: 'Titel' },
+                { type: 'input', name: 'title', label: tr(editor, 'Titel', 'Title') },
                 {
                     type: 'selectbox',
                     name: 'min',
-                    label: 'Ab Ebene',
+                    label: tr(editor, 'Ab Ebene', 'From level'),
                     items: [
                         { value: '1', text: 'h1' },
                         { value: '2', text: 'h2' },
@@ -314,7 +325,7 @@ function openSettingsDialog(editor: any): void {
                 {
                     type: 'selectbox',
                     name: 'max',
-                    label: 'Bis Ebene',
+                    label: tr(editor, 'Bis Ebene', 'To level'),
                     items: [
                         { value: '1', text: 'h1' },
                         { value: '2', text: 'h2' },
@@ -327,17 +338,17 @@ function openSettingsDialog(editor: any): void {
                 {
                     type: 'selectbox',
                     name: 'ordered',
-                    label: 'Listentyp',
+                    label: tr(editor, 'Listentyp', 'List type'),
                     items: [
-                        { value: '1', text: 'Nummeriert (ol)' },
-                        { value: '0', text: 'Unsortiert (ul)' },
+                        { value: '1', text: tr(editor, 'Nummeriert (ol)', 'Numbered (ol)') },
+                        { value: '0', text: tr(editor, 'Unsortiert (ul)', 'Bulleted (ul)') },
                     ],
                 },
             ],
         },
         buttons: [
-            { type: 'cancel', text: 'Abbrechen' },
-            { type: 'submit', text: toc ? 'Aktualisieren' : 'Einfügen', primary: true },
+            { type: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+            { type: 'submit', text: toc ? tr(editor, 'Aktualisieren', 'Update') : tr(editor, 'Einfügen', 'Insert'), primary: true },
         ],
         initialData: {
             title: current.title,
@@ -348,7 +359,7 @@ function openSettingsDialog(editor: any): void {
         onSubmit: (api: any) => {
             const data = api.getData();
             const s: TocSettings = {
-                title: (data.title || DEFAULT_TITLE).toString(),
+                title: (data.title || defaultTitle(editor)).toString(),
                 min: parseInt(data.min, 10) || DEFAULT_MIN,
                 max: parseInt(data.max, 10) || DEFAULT_MAX,
                 ordered: data.ordered === '1',
@@ -392,19 +403,19 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_toc_insert', {
             icon: 'for-toc',
-            tooltip: 'Inhaltsverzeichnis einfügen',
+            tooltip: tr(editor, 'Inhaltsverzeichnis einfügen', 'Insert table of contents'),
             onAction: () => editor.execCommand('forTocInsert'),
         });
 
         editor.ui.registry.addButton('for_toc_update', {
             icon: 'reload',
-            tooltip: 'Inhaltsverzeichnis aktualisieren',
+            tooltip: tr(editor, 'Inhaltsverzeichnis aktualisieren', 'Update table of contents'),
             onAction: () => editor.execCommand('forTocUpdate'),
         });
 
         editor.ui.registry.addMenuItem('for_toc', {
             icon: 'for-toc',
-            text: 'Inhaltsverzeichnis',
+            text: tr(editor, 'Inhaltsverzeichnis', 'Table of contents'),
             onAction: () => editor.execCommand('forTocInsert'),
         });
 
@@ -418,13 +429,13 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_toc_settings', {
             icon: 'settings',
-            tooltip: 'TOC-Einstellungen',
+            tooltip: tr(editor, 'TOC-Einstellungen', 'TOC settings'),
             onAction: () => editor.execCommand('forTocSettings'),
         });
 
         editor.ui.registry.addButton('for_toc_remove', {
             icon: 'remove',
-            tooltip: 'TOC entfernen',
+            tooltip: tr(editor, 'TOC entfernen', 'Remove TOC'),
             onAction: () => {
                 const toc = getToc(editor);
                 if (!toc) return;

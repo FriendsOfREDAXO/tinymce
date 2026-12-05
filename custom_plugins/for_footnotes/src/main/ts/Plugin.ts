@@ -36,6 +36,13 @@ const BACK_CLASS = 'for-footnote-back';
 const TEXT_CLASS = 'for-footnote-text';
 const DATA_ATTR = 'data-for-fn-id';
 
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
 function uid(): string {
     return Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
 }
@@ -273,19 +280,19 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_footnote_insert', {
             icon: 'for-footnote',
-            tooltip: 'Fußnote einfügen',
+            tooltip: tr(editor, 'Fußnote einfügen', 'Insert footnote'),
             onAction: () => editor.execCommand('forFootnoteInsert'),
         });
 
         editor.ui.registry.addButton('for_footnote_update', {
             icon: 'reload',
-            tooltip: 'Fußnoten aktualisieren',
+            tooltip: tr(editor, 'Fußnoten aktualisieren', 'Update footnotes'),
             onAction: () => editor.execCommand('forFootnoteUpdate'),
         });
 
         editor.ui.registry.addMenuItem('for_footnote', {
             icon: 'for-footnote',
-            text: 'Fußnote',
+            text: tr(editor, 'Fußnote', 'Footnote'),
             onAction: () => editor.execCommand('forFootnoteInsert'),
         });
 

@@ -16,14 +16,15 @@
 
 declare const tinymce: any;
 
-import { Finding, RULES, RuleInfo, Severity, SEVERITY_ORDER, runAudit } from './rules';
+import { Finding, rulesFor, RuleInfo, Severity, SEVERITY_ORDER, runAudit } from './rules';
 import { fixFor } from './quickfixes';
+import { tr } from './i18n';
 
-const SEVERITY_LABEL: Record<Severity, string> = {
-    error: 'Fehler',
-    warn:  'Warnung',
-    info:  'Hinweis'
-};
+const severityLabel = (editor: any, severity: Severity): string => ({
+    error: tr(editor, 'Fehler', 'Error'),
+    warn:  tr(editor, 'Warnung', 'Warning'),
+    info:  tr(editor, 'Hinweis', 'Notice')
+})[severity];
 const SEVERITY_ICON: Record<Severity, string> = {
     error: '⛔',
     warn:  '⚠️',
@@ -449,7 +450,7 @@ function openReportDialog(editor: any, findings: Finding[]): void {
         fireEvent('A11ycheckIgnore', { issue: f });
     };
     const applyFix = (f: Finding, index: number): void => {
-        const fix = fixFor(f);
+        const fix = fixFor(f, editor);
         if (!fix || !f.element.isConnected) return;
         fix.run(f.element, editor, () => {
             if (!panel.isConnected) return;
@@ -473,7 +474,7 @@ function openReportDialog(editor: any, findings: Finding[]): void {
     const panel = document.createElement('div');
     panel.className = 'for-a11y-panel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Barrierefreiheits-Check');
+    panel.setAttribute('aria-label', tr(editor, 'Barrierefreiheits-Check', 'Accessibility check'));
 
     // Initial-Position: rechts-unten im Viewport, sodass der Editor-Content meist sichtbar bleibt.
     panel.style.right = '24px';
@@ -500,26 +501,26 @@ function openReportDialog(editor: any, findings: Finding[]): void {
         if (remaining.length === 0) {
             return `<div class="for-a11y-dlg for-a11y-dlg--ok">` +
                 `<div class="for-a11y-dlg__icon">✓</div>` +
-                `<h3>Keine Auffälligkeiten</h3>` +
-                `<p>Die aktiven Regeln finden nichts. Ob alt-Texte zutreffen und Texte verständlich sind, kann nur ein Mensch beurteilen.</p>` +
+                `<h3>${tr(editor, 'Keine Auffälligkeiten', 'No issues found')}</h3>` +
+                `<p>${tr(editor, 'Die aktiven Regeln finden nichts. Ob alt-Texte zutreffen und Texte verständlich sind, kann nur ein Mensch beurteilen.', 'The active rules found nothing. Whether alt texts are accurate and texts are understandable can only be judged by a human.')}</p>` +
             `</div>`;
         }
         let html = `<div class="for-a11y-list">
             <table class="for-a11y-list__table">
                 <thead>
                     <tr>
-                        <th class="for-a11y-list__th for-a11y-list__th--severity">Schwere</th>
-                        <th class="for-a11y-list__th for-a11y-list__th--title">Problem</th>
-                        <th class="for-a11y-list__th for-a11y-list__th--actions">Aktionen</th>
+                        <th class="for-a11y-list__th for-a11y-list__th--severity">${tr(editor, 'Schwere', 'Severity')}</th>
+                        <th class="for-a11y-list__th for-a11y-list__th--title">${tr(editor, 'Problem', 'Issue')}</th>
+                        <th class="for-a11y-list__th for-a11y-list__th--actions">${tr(editor, 'Aktionen', 'Actions')}</th>
                     </tr>
                 </thead>
                 <tbody>`;
         remaining.forEach((f, idx) => {
-            const fix = fixFor(f);
+            const fix = fixFor(f, editor);
             html += `<tr class="for-a11y-list__row" data-finding-idx="${idx}">
                 <td class="for-a11y-list__cell for-a11y-list__cell--severity">
                     <span class="for-a11y-dlg__badge for-a11y-dlg__badge--${f.severity}" style="white-space: nowrap;">
-                        ${SEVERITY_ICON[f.severity]} ${escHtml(SEVERITY_LABEL[f.severity])}
+                        ${SEVERITY_ICON[f.severity]} ${escHtml(severityLabel(editor, f.severity))}
                     </span>
                 </td>
                 <td class="for-a11y-list__cell for-a11y-list__cell--title">
@@ -531,8 +532,8 @@ function openReportDialog(editor: any, findings: Finding[]): void {
                 <td class="for-a11y-list__cell for-a11y-list__cell--actions">
                     <div class="for-a11y-list__actions">
                         ${fix ? `<button type="button" class="for-a11y-btn for-a11y-btn--sm for-a11y-btn--list" data-act="quickfix" data-idx="${idx}" title="${escHtml(fix.label)}" aria-label="${escHtml(fix.label)}">⚡</button>` : ''}
-                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="ignore-list" data-idx="${idx}" title="Ignorieren" aria-label="Ignorieren">✕</button>
-                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="edit-list" data-idx="${idx}" title="Element bearbeiten" aria-label="Element bearbeiten">✎</button>
+                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="ignore-list" data-idx="${idx}" title="${escHtml(tr(editor, 'Ignorieren', 'Ignore'))}" aria-label="${escHtml(tr(editor, 'Ignorieren', 'Ignore'))}">✕</button>
+                        <button type="button" class="for-a11y-btn for-a11y-btn--sm" data-act="edit-list" data-idx="${idx}" title="${escHtml(tr(editor, 'Element bearbeiten', 'Edit element'))}" aria-label="${escHtml(tr(editor, 'Element bearbeiten', 'Edit element'))}">✎</button>
                     </div>
                 </td>
             </tr>`;
@@ -545,7 +546,11 @@ function openReportDialog(editor: any, findings: Finding[]): void {
 
     const summary = (): string => (['error', 'warn', 'info'] as Severity[]).map((sev) => {
         const n = remaining.filter((f) => f.severity === sev).length;
-        const names: Record<Severity, [string, string]> = { error: ['Fehler', 'Fehler'], warn: ['Warnung', 'Warnungen'], info: ['Hinweis', 'Hinweise'] };
+        const names: Record<Severity, [string, string]> = {
+            error: [tr(editor, 'Fehler', 'error'), tr(editor, 'Fehler', 'errors')],
+            warn: [tr(editor, 'Warnung', 'warning'), tr(editor, 'Warnungen', 'warnings')],
+            info: [tr(editor, 'Hinweis', 'notice'), tr(editor, 'Hinweise', 'notices')],
+        };
         return n ? `${n} ${names[sev][n === 1 ? 0 : 1]}` : '';
     }).filter(Boolean).join(', ');
 
@@ -553,23 +558,23 @@ function openReportDialog(editor: any, findings: Finding[]): void {
         if (remaining.length === 0) {
             return `<div class="for-a11y-dlg for-a11y-dlg--ok">` +
                 `<div class="for-a11y-dlg__icon">✓</div>` +
-                `<h3>Keine Auffälligkeiten</h3>` +
-                `<p>Die aktiven Regeln finden nichts. Ob alt-Texte zutreffen und Texte verständlich sind, kann nur ein Mensch beurteilen.</p>` +
+                `<h3>${tr(editor, 'Keine Auffälligkeiten', 'No issues found')}</h3>` +
+                `<p>${tr(editor, 'Die aktiven Regeln finden nichts. Ob alt-Texte zutreffen und Texte verständlich sind, kann nur ein Mensch beurteilen.', 'The active rules found nothing. Whether alt texts are accurate and texts are understandable can only be judged by a human.')}</p>` +
             `</div>`;
         }
         const f = remaining[currentIndex];
-        const fix = fixFor(f);
+        const fix = fixFor(f, editor);
         return `<div class="for-a11y-dlg">` +
-            `<div class="for-a11y-dlg__progress">Befund ${currentIndex + 1} von ${remaining.length} · ${escHtml(summary())}</div>` +
+            `<div class="for-a11y-dlg__progress">${tr(editor, `Befund ${currentIndex + 1} von ${remaining.length}`, `Issue ${currentIndex + 1} of ${remaining.length}`)} · ${escHtml(summary())}</div>` +
             `<div class="for-a11y-dlg__head">` +
                 `<span class="for-a11y-dlg__badge for-a11y-dlg__badge--${f.severity}">` +
-                    `${SEVERITY_ICON[f.severity]} ${escHtml(SEVERITY_LABEL[f.severity])}` +
+                    `${SEVERITY_ICON[f.severity]} ${escHtml(severityLabel(editor, f.severity))}` +
                 `</span>` +
                 `<h3 class="for-a11y-dlg__title">${escHtml(f.title)}</h3>` +
                 `<span class="for-a11y-dlg__rule">${escHtml(f.id)}</span>` +
             `</div>` +
             `<p class="for-a11y-dlg__msg">${escHtml(f.message)}</p>` +
-            `<div class="for-a11y-dlg__preview-label">Betroffenes Element</div>` +
+            `<div class="for-a11y-dlg__preview-label">${tr(editor, 'Betroffenes Element', 'Affected element')}</div>` +
             `<pre class="for-a11y-dlg__preview for-a11y-dlg__preview--${f.severity}">${escHtml(f.preview)}</pre>` +
             (fix ? `<button type="button" class="for-a11y-btn for-a11y-dlg__quickfix" data-act="quickfix">${escHtml(fix.label)}</button>` : '') +
         `</div>`;
@@ -582,20 +587,20 @@ function openReportDialog(editor: any, findings: Finding[]): void {
         panel.innerHTML =
             `<div class="for-a11y-panel__drag" data-role="drag">` +
                 `<span class="for-a11y-panel__drag-grip" aria-hidden="true">⠿</span>` +
-                `<span class="for-a11y-panel__drag-title">Barrierefreiheits-Check</span>` +
-                `<button type="button" class="for-a11y-panel__view-toggle" data-act="toggle-view" aria-label="Ansicht umschalten" title="${viewMode === 'sequential' ? 'Zur Liste wechseln' : 'Zur Sequenzansicht wechseln'}">${viewMode === 'sequential' ? '☰' : '⊕'}</button>` +
-                `<button type="button" class="for-a11y-panel__close" data-act="close" aria-label="Schließen" title="Schließen">✕</button>` +
+                `<span class="for-a11y-panel__drag-title">${tr(editor, 'Barrierefreiheits-Check', 'Accessibility check')}</span>` +
+                `<button type="button" class="for-a11y-panel__view-toggle" data-act="toggle-view" aria-label="${tr(editor, 'Ansicht umschalten', 'Toggle view')}" title="${viewMode === 'sequential' ? tr(editor, 'Zur Liste wechseln', 'Switch to list') : tr(editor, 'Zur Sequenzansicht wechseln', 'Switch to step-by-step view')}">${viewMode === 'sequential' ? '☰' : '⊕'}</button>` +
+                `<button type="button" class="for-a11y-panel__close" data-act="close" aria-label="${tr(editor, 'Schließen', 'Close')}" title="${tr(editor, 'Schließen', 'Close')}">✕</button>` +
             `</div>` +
             `<div class="for-a11y-panel__body" aria-live="polite">${bodyHtml}</div>` +
             `<div class="for-a11y-panel__foot">` +
                 (hasCurrent && viewMode === 'sequential' ? (
-                    `<button type="button" class="for-a11y-btn for-a11y-btn--nav" data-act="prev" ${currentIndex <= 0 ? 'disabled' : ''} title="Vorheriger Befund">◀</button>` +
-                    `<button type="button" class="for-a11y-btn for-a11y-btn--nav" data-act="next" ${currentIndex >= remaining.length - 1 ? 'disabled' : ''} title="Nächster Befund">▶</button>` +
-                    `<button type="button" class="for-a11y-btn" data-act="ignore">Ignorieren</button>` +
-                    `<button type="button" class="for-a11y-btn for-a11y-btn--primary" data-act="edit">Element bearbeiten</button>`
+                    `<button type="button" class="for-a11y-btn for-a11y-btn--nav" data-act="prev" ${currentIndex <= 0 ? 'disabled' : ''} title="${tr(editor, 'Vorheriger Befund', 'Previous issue')}">◀</button>` +
+                    `<button type="button" class="for-a11y-btn for-a11y-btn--nav" data-act="next" ${currentIndex >= remaining.length - 1 ? 'disabled' : ''} title="${tr(editor, 'Nächster Befund', 'Next issue')}">▶</button>` +
+                    `<button type="button" class="for-a11y-btn" data-act="ignore">${tr(editor, 'Ignorieren', 'Ignore')}</button>` +
+                    `<button type="button" class="for-a11y-btn for-a11y-btn--primary" data-act="edit">${tr(editor, 'Element bearbeiten', 'Edit element')}</button>`
                 ) : '') +
                 `<span class="for-a11y-spacer"></span>` +
-                `<button type="button" class="for-a11y-btn" data-act="recheck">Neu prüfen</button>` +
+                `<button type="button" class="for-a11y-btn" data-act="recheck">${tr(editor, 'Neu prüfen', 'Check again')}</button>` +
             `</div>`;
         if (focused) {
             const again = (panel.querySelector(`[data-act="${focused}"]:not(:disabled)`) || panel.querySelector('[data-act="close"]')) as HTMLElement | null;
@@ -794,13 +799,13 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_a11y', {
             icon: 'for-a11y-icon',
-            tooltip: 'Barrierefreiheit prüfen',
+            tooltip: tr(editor, 'Barrierefreiheit prüfen', 'Check accessibility'),
             onAction: () => editor.execCommand('forA11yCheck')
         });
 
         editor.ui.registry.addMenuItem('for_a11y', {
             icon: 'for-a11y-icon',
-            text: 'Barrierefreiheit prüfen…',
+            text: tr(editor, 'Barrierefreiheit prüfen…', 'Check accessibility…'),
             onAction: () => editor.execCommand('forA11yCheck')
         });
 
@@ -818,7 +823,7 @@ const Plugin = (): void => {
                 runAndShow(editor);
             },
             /** Regeln für Einstellungsseiten */
-            getRules: (): RuleInfo[] => RULES.slice(),
+            getRules: (): RuleInfo[] => rulesFor(editor),
             getReport: (): Finding[] => {
                 const body = editor.getBody();
                 if (!body) return [];

@@ -6,6 +6,10 @@ interface Snippet {
   content: string;
 }
 
+const isGerman = (editor: any): boolean =>
+  /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
 const setup = (editor: any, url: string): void => {
   editor.ui.registry.addMenuButton('snippets', {
     text: 'Snippets',
@@ -16,7 +20,7 @@ const setup = (editor: any, url: string): void => {
           if (snippets.length === 0) {
             callback([{
               type: 'menuitem',
-              text: 'Keine Snippets vorhanden',
+              text: tr(editor, 'Keine Snippets vorhanden', 'No snippets available'),
               enabled: false,
               onAction: () => {}
             }]);
@@ -41,7 +45,7 @@ const setup = (editor: any, url: string): void => {
           console.error('Error fetching snippets:', error);
           callback([{
             type: 'menuitem',
-            text: 'Fehler beim Laden',
+            text: tr(editor, 'Fehler beim Laden', 'Could not load snippets'),
             enabled: false,
             onAction: () => {}
           }]);

@@ -6,7 +6,11 @@ $(document).on('rex:ready', function (event, container) {
 });
 
 function initTinyMceProfileAssistant() {
-    const i18n = rex.tinymceProfileI18n || {};
+    // tinymceProfileBuilderI18n: Texte nur für den Assistenten (siehe Assets::provideProfileEditData)
+    const i18n = Object.assign({}, rex.tinymceProfileBuilderI18n || {}, rex.tinymceProfileI18n || {});
+    // Vorgabewerte (Presets, Beispiele) in der Sprache des Backend-Benutzers
+    const de = /^de/i.test(document.documentElement.lang || '');
+    const t = (deText, en) => de ? deText : en;
     const $textarea = $('textarea.tinymce-options');
     const $builderContainer = $('<div id="tinymce-profile-assistant" class="panel panel-info" style="display:none; margin-bottom: 20px;"></div>');
     const $builderHeader = $('<div class="panel-heading"><h3 class="panel-title"><i class="rex-icon fa-magic"></i> ' + (i18n.profile_assistant || 'Profile Assistant') + '</h3></div>');
@@ -82,7 +86,7 @@ function initTinyMceProfileAssistant() {
         let badge = '';
         if (isAddonPlugin(plugin)) {
             rowClass = ' builder-plugin-row--addon';
-            badge = '<span class="for-plugin-badge for-plugin-badge--addon" title="Plugin aus externem AddOn">AddOn</span> ';
+            badge = '<span class="for-plugin-badge for-plugin-badge--addon" title="' + t('Plugin aus externem AddOn', 'Plugin from an external AddOn') + '">AddOn</span> ';
         } else if (isForPlugin(plugin)) {
             rowClass = ' builder-plugin-row--for';
             badge = '<span class="for-plugin-badge" title="FriendsOfREDAXO">FOR</span> ';
@@ -231,12 +235,12 @@ function initTinyMceProfileAssistant() {
     group4Html += '<div class="row" style="margin-top: 4px; margin-bottom: 6px;"><div class="col-md-12"><div class="checkbox"><label><input type="checkbox" class="builder-custom-colors"> ' + (i18n.custom_colors || 'Eigene Farbe in der Farbauswahl erlauben') + '</label></div></div></div>';
     group4Html += '<div class="row" style="margin-bottom: 8px;">';
     group4Html += '<div class="col-md-3"><input type="text" class="form-control input-sm builder-color-map-new-color" placeholder="#1d4ed8"></div>';
-    group4Html += '<div class="col-md-5"><input type="text" class="form-control input-sm builder-color-map-new-label" placeholder="Blau"></div>';
+    group4Html += '<div class="col-md-5"><input type="text" class="form-control input-sm builder-color-map-new-label" placeholder="' + t('Blau', 'Blue') + '"></div>';
     group4Html += '<div class="col-md-4"><button type="button" class="btn btn-default btn-xs builder-color-map-add"><i class="rex-icon fa-plus"></i> ' + (i18n.color_mapping_add || 'Farbe hinzufügen') + '</button></div>';
     group4Html += '</div>';
     group4Html += '<table class="table table-striped table-condensed" id="builder-color-map-table">';
     group4Html += '<thead><tr><th style="width: 30%;">' + (i18n.color_mapping_color || 'Farbe') + '</th><th style="width: 50%;">' + (i18n.color_mapping_label || 'Label') + '</th><th style="width: 20%;"></th></tr></thead><tbody></tbody></table>';
-    group4Html += '<div class="form-group"><label>' + (i18n.color_map_raw_label || 'color_map_raw (JSON-Array)') + '</label><textarea class="form-control builder-color-map-raw" rows="4" placeholder="[\"#1d4ed8\", \"Blau\", \"#0f766e\", \"Türkis\"]"></textarea>';
+    group4Html += '<div class="form-group"><label>' + (i18n.color_map_raw_label || 'color_map_raw (JSON-Array)') + '</label><textarea class="form-control builder-color-map-raw" rows="4" placeholder="' + escapeHtml('["#1d4ed8", "' + t('Blau', 'Blue') + '", "#0f766e", "' + t('Türkis', 'Turquoise') + '"]') + '"></textarea>';
     group4Html += '<p class="help-block">' + (i18n.color_map_raw_help || 'Gerade Anzahl an Einträgen: immer Farbe, dann Label. Beispiel: [\"#1d4ed8\",\"Blau\",\"#0f766e\",\"Türkis\"].') + '</p></div>';
     group4Html += '</div></div>';
 
@@ -256,7 +260,7 @@ function initTinyMceProfileAssistant() {
     // 4e) YForm Link
     group4Html += '<br><legend><i class="rex-icon fa-database"></i> ' + (i18n.link_yform_section || 'Link YForm Configuration') + '</legend>';
     group4Html += '<div class="panel panel-default"><div class="panel-body">';
-    group4Html += '<div class="form-group"><label>Dropdown Title</label><input type="text" class="form-control builder-yform-title" value="YForm Datensätze"></div>';
+    group4Html += '<div class="form-group"><label>Dropdown Title</label><input type="text" class="form-control builder-yform-title" value="' + t('YForm Datensätze', 'YForm records') + '"></div>';
     group4Html += '<table class="table table-striped" id="builder-yform-table"><thead><tr><th>Title</th><th>Table</th><th>Field</th><th>Link-Schema (opt.)</th><th></th></tr></thead><tbody></tbody></table>';
     group4Html += '<p class="help-block" style="margin-top:4px;">' + (i18n.link_schema_help || '<strong>Link-Schema (optional):</strong> URL-Muster für den erzeugten Link. Platzhalter: <code>[id]</code> = ID des YForm-Datensatzes, <code>[field]</code> = gewählter Feldwert. Beispiele: <code>index.php?article_id=5&amp;news=[id]</code> oder <code>/produkt/[id]</code>. Leer lassen = es wird nur der Feldwert als Link-Text eingefügt.') + '</p>';
     group4Html += '<button type="button" class="btn btn-default btn-xs builder-yform-add"><i class="rex-icon fa-plus"></i> Add Item</button>';
@@ -302,14 +306,14 @@ function initTinyMceProfileAssistant() {
     group5Html += '<div class="col-md-3"><div class="checkbox"><label><input type="checkbox" class="builder-imagewidth-enable"> ' + (i18n.imagewidth_enable || 'Aktivieren') + '</label></div></div>';
     group5Html += '<div class="col-md-3"><div class="form-group"><label>' + (i18n.imagewidth_template || 'Vorlage laden') + '</label>';
     group5Html += '<select class="form-control builder-imagewidth-template" disabled>';
-    group5Html += '<option value="">-- Auswählen --</option>';
+    group5Html += '<option value="">' + t('-- Auswählen --', '-- Select --') + '</option>';
     group5Html += '<option value="uikit">UIkit 3</option>';
     group5Html += '<option value="bootstrap">Bootstrap 5</option>';
-    group5Html += '<option value="general">Allgemein (Pixel)</option>';
+    group5Html += '<option value="general">' + t('Allgemein (Pixel)', 'General (pixels)') + '</option>';
     group5Html += '</select></div></div>';
     group5Html += '<div class="col-md-3"><div class="form-group"><label>Breakpoint (UIkit/BS)</label>';
     group5Html += '<select class="form-control builder-imagewidth-breakpoint" disabled>';
-    group5Html += '<option value="">Alle Viewports</option>';
+    group5Html += '<option value="">' + t('Alle Viewports', 'All viewports') + '</option>';
     group5Html += '<option value="@s">UIkit @s (≥640px)</option>';
     group5Html += '<option value="@m" selected>UIkit @m (≥960px)</option>';
     group5Html += '<option value="@l">UIkit @l (≥1200px)</option>';
@@ -322,13 +326,13 @@ function initTinyMceProfileAssistant() {
     group5Html += '<div class="builder-imagewidth-presets" style="display:none; margin-top:10px;">';
     group5Html += '<div class="row">';
     group5Html += '<div class="col-md-4"><div class="form-group"><label>Breiten-Presets (JSON)</label>';
-    group5Html += '<textarea class="form-control builder-imagewidth-width-presets" rows="6" placeholder=\'[{"label":"Klein","class":"uk-width-small@m"}]\'></textarea>';
+    group5Html += '<textarea class="form-control builder-imagewidth-width-presets" rows="6" placeholder=\'[{"label":"' + t('Klein', 'Small') + '","class":"uk-width-small@m"}]\'></textarea>';
     group5Html += '<p class="help-block small">Array: [{label, class}]</p></div></div>';
     group5Html += '<div class="col-md-4"><div class="form-group"><label>Ausrichtungs-Presets (JSON)</label>';
     group5Html += '<textarea class="form-control builder-imagewidth-align-presets" rows="6" placeholder=\'[{"label":"Links","class":"uk-float-left uk-margin-right"}]\'></textarea>';
     group5Html += '<p class="help-block small">Array: [{label, class}]</p></div></div>';
     group5Html += '<div class="col-md-4"><div class="form-group"><label>Effekt-Presets (JSON)</label>';
-    group5Html += '<textarea class="form-control builder-imagewidth-effect-presets" rows="6" placeholder=\'[{"label":"Schatten","class":"uk-box-shadow-medium"}]\'></textarea>';
+    group5Html += '<textarea class="form-control builder-imagewidth-effect-presets" rows="6" placeholder=\'[{"label":"' + t('Schatten', 'Shadow') + '","class":"uk-box-shadow-medium"}]\'></textarea>';
     group5Html += '<p class="help-block small">Multi-Select, kombinierbar</p></div></div>';
     group5Html += '</div>';
     // 5b.4) CKE5-Legacy-Hinweis
@@ -515,9 +519,9 @@ function initTinyMceProfileAssistant() {
             const suffix = bp.startsWith('@') ? bp : '';
             widthPresets = [
                 { label: 'Original', class: '' },
-                { label: 'Klein (150px)', class: 'uk-width-small' + suffix },
-                { label: 'Mittel (300px)', class: 'uk-width-medium' + suffix },
-                { label: 'Groß (450px)', class: 'uk-width-large' + suffix },
+                { label: t('Klein (150px)', 'Small (150px)'), class: 'uk-width-small' + suffix },
+                { label: t('Mittel (300px)', 'Medium (300px)'), class: 'uk-width-medium' + suffix },
+                { label: t('Groß (450px)', 'Large (450px)'), class: 'uk-width-large' + suffix },
                 { label: 'XL (600px)', class: 'uk-width-xlarge' + suffix },
                 { label: '1/2 (50%)', class: 'uk-width-1-2' + suffix },
                 { label: '1/3 (33%)', class: 'uk-width-1-3' + suffix },
@@ -527,19 +531,19 @@ function initTinyMceProfileAssistant() {
                 { label: '100%', class: 'uk-width-1-1' }
             ];
             alignPresets = [
-                { label: 'Keine', class: '' },
-                { label: 'Links (Text umfließt)', class: 'uk-float-left uk-margin-right uk-margin-bottom' },
-                { label: 'Rechts (Text umfließt)', class: 'uk-float-right uk-margin-left uk-margin-bottom' },
-                { label: 'Zentriert', class: 'uk-display-block uk-margin-auto' }
+                { label: t('Keine', 'None'), class: '' },
+                { label: t('Links (Text umfließt)', 'Left (text wraps)'), class: 'uk-float-left uk-margin-right uk-margin-bottom' },
+                { label: t('Rechts (Text umfließt)', 'Right (text wraps)'), class: 'uk-float-right uk-margin-left uk-margin-bottom' },
+                { label: t('Zentriert', 'Centered'), class: 'uk-display-block uk-margin-auto' }
             ];
             effectPresets = [
-                { label: 'Kein Effekt', class: '' },
-                { label: 'Schatten klein', class: 'uk-box-shadow-small' },
-                { label: 'Schatten mittel', class: 'uk-box-shadow-medium' },
-                { label: 'Schatten groß', class: 'uk-box-shadow-large' },
-                { label: 'Abgerundet', class: 'uk-border-rounded' },
-                { label: 'Rund (Kreis)', class: 'uk-border-circle' },
-                { label: 'Rahmen', class: 'uk-border' }
+                { label: t('Kein Effekt', 'No effect'), class: '' },
+                { label: t('Schatten klein', 'Small shadow'), class: 'uk-box-shadow-small' },
+                { label: t('Schatten mittel', 'Medium shadow'), class: 'uk-box-shadow-medium' },
+                { label: t('Schatten groß', 'Large shadow'), class: 'uk-box-shadow-large' },
+                { label: t('Abgerundet', 'Rounded'), class: 'uk-border-rounded' },
+                { label: t('Rund (Kreis)', 'Round (circle)'), class: 'uk-border-circle' },
+                { label: t('Rahmen', 'Border'), class: 'uk-border' }
             ];
         } else if (template === 'bootstrap') {
             const prefix = bp && !bp.startsWith('@') ? bp + '-' : '';
@@ -553,26 +557,26 @@ function initTinyMceProfileAssistant() {
                 { label: '100%', class: 'col-12' }
             ];
             alignPresets = [
-                { label: 'Keine', class: '' },
-                { label: 'Links (Text umfließt)', class: 'float-start me-3 mb-3' },
-                { label: 'Rechts (Text umfließt)', class: 'float-end ms-3 mb-3' },
-                { label: 'Zentriert', class: 'd-block mx-auto' }
+                { label: t('Keine', 'None'), class: '' },
+                { label: t('Links (Text umfließt)', 'Left (text wraps)'), class: 'float-start me-3 mb-3' },
+                { label: t('Rechts (Text umfließt)', 'Right (text wraps)'), class: 'float-end ms-3 mb-3' },
+                { label: t('Zentriert', 'Centered'), class: 'd-block mx-auto' }
             ];
             effectPresets = [
-                { label: 'Kein Effekt', class: '' },
-                { label: 'Schatten klein', class: 'shadow-sm' },
-                { label: 'Schatten', class: 'shadow' },
-                { label: 'Schatten groß', class: 'shadow-lg' },
-                { label: 'Abgerundet', class: 'rounded' },
-                { label: 'Rund (Kreis)', class: 'rounded-circle' },
-                { label: 'Rahmen', class: 'border' }
+                { label: t('Kein Effekt', 'No effect'), class: '' },
+                { label: t('Schatten klein', 'Small shadow'), class: 'shadow-sm' },
+                { label: t('Schatten', 'Shadow'), class: 'shadow' },
+                { label: t('Schatten groß', 'Large shadow'), class: 'shadow-lg' },
+                { label: t('Abgerundet', 'Rounded'), class: 'rounded' },
+                { label: t('Rund (Kreis)', 'Round (circle)'), class: 'rounded-circle' },
+                { label: t('Rahmen', 'Border'), class: 'border' }
             ];
         } else if (template === 'general') {
             widthPresets = [
                 { label: 'Original', class: '' },
-                { label: 'Klein (150px)', class: 'img-width-small' },
-                { label: 'Mittel (300px)', class: 'img-width-medium' },
-                { label: 'Groß (600px)', class: 'img-width-large' },
+                { label: t('Klein (150px)', 'Small (150px)'), class: 'img-width-small' },
+                { label: t('Mittel (300px)', 'Medium (300px)'), class: 'img-width-medium' },
+                { label: t('Groß (600px)', 'Large (600px)'), class: 'img-width-large' },
                 { label: 'XL (900px)', class: 'img-width-xlarge' },
                 { label: '25%', class: 'img-width-25' },
                 { label: '33%', class: 'img-width-33' },
@@ -582,21 +586,21 @@ function initTinyMceProfileAssistant() {
                 { label: '100%', class: 'img-width-full' }
             ];
             alignPresets = [
-                { label: 'Keine', class: '' },
-                { label: 'Links (Text umfließt)', class: 'img-align-left' },
-                { label: 'Rechts (Text umfließt)', class: 'img-align-right' },
-                { label: 'Zentriert', class: 'img-align-center' }
+                { label: t('Keine', 'None'), class: '' },
+                { label: t('Links (Text umfließt)', 'Left (text wraps)'), class: 'img-align-left' },
+                { label: t('Rechts (Text umfließt)', 'Right (text wraps)'), class: 'img-align-right' },
+                { label: t('Zentriert', 'Centered'), class: 'img-align-center' }
             ];
             effectPresets = [
-                { label: 'Kein Effekt', class: '' },
-                { label: 'Schatten klein', class: 'img-shadow-small' },
-                { label: 'Schatten mittel', class: 'img-shadow-medium' },
-                { label: 'Schatten groß', class: 'img-shadow-large' },
-                { label: 'Abgerundet', class: 'img-rounded' },
-                { label: 'Stark abgerundet', class: 'img-rounded-large' },
-                { label: 'Rund (Kreis)', class: 'img-circle' },
-                { label: 'Rahmen', class: 'img-border' },
-                { label: 'Rahmen (dunkel)', class: 'img-border-dark' }
+                { label: t('Kein Effekt', 'No effect'), class: '' },
+                { label: t('Schatten klein', 'Small shadow'), class: 'img-shadow-small' },
+                { label: t('Schatten mittel', 'Medium shadow'), class: 'img-shadow-medium' },
+                { label: t('Schatten groß', 'Large shadow'), class: 'img-shadow-large' },
+                { label: t('Abgerundet', 'Rounded'), class: 'img-rounded' },
+                { label: t('Stark abgerundet', 'Strongly rounded'), class: 'img-rounded-large' },
+                { label: t('Rund (Kreis)', 'Round (circle)'), class: 'img-circle' },
+                { label: t('Rahmen', 'Border'), class: 'img-border' },
+                { label: t('Rahmen (dunkel)', 'Border (dark)'), class: 'img-border-dark' }
             ];
         }
 
@@ -2588,11 +2592,11 @@ function initTinyMceProfileAssistant() {
 
     $builderBody.find('.builder-contentlangs-presets').on('click', function () {
         $clangsTable.empty();
-        addContentLangRow('Deutsch', 'de', '', true);
-        addContentLangRow('Englisch', 'en', '');
-        addContentLangRow('Französisch', 'fr', '');
-        addContentLangRow('Spanisch', 'es', '');
-        addContentLangRow('Italienisch', 'it', '');
+        addContentLangRow(t('Deutsch', 'German'), 'de', '', true);
+        addContentLangRow(t('Englisch', 'English'), 'en', '');
+        addContentLangRow(t('Französisch', 'French'), 'fr', '');
+        addContentLangRow(t('Spanisch', 'Spanish'), 'es', '');
+        addContentLangRow(t('Italienisch', 'Italian'), 'it', '');
     });
 
     $clangsTable.on('click', '.clang-remove', function () {
@@ -2737,12 +2741,12 @@ function initTinyMceProfileAssistant() {
         $builderBody.find('.builder-color-map-enable').prop('checked', true);
         $builderBody.find('.builder-color-cols').val('4');
         $builderBody.find('.builder-color-map-raw').val(JSON.stringify([
-            '#1d4ed8', 'Blau',
-            '#0f766e', 'Türkis',
-            '#16a34a', 'Grün',
+            '#1d4ed8', t('Blau', 'Blue'),
+            '#0f766e', t('Türkis', 'Turquoise'),
+            '#16a34a', t('Grün', 'Green'),
             '#ca8a04', 'Gold',
-            '#dc2626', 'Rot',
-            '#7c3aed', 'Violett'
+            '#dc2626', t('Rot', 'Red'),
+            '#7c3aed', t('Violett', 'Violet')
         ], null, 2));
         syncColorMapRowsFromTextarea();
     });
@@ -3132,7 +3136,7 @@ function normalizeProtectedExtras(extra) {
 }
 
 function generateConfig($textarea, $builderBody) {
-    const i18n = rex.tinymceProfileI18n || {};
+    const i18n = Object.assign({}, rex.tinymceProfileBuilderI18n || {}, rex.tinymceProfileI18n || {});
     const options = rex.tinymceProfileOptions || {};
     
     // Context Toolbar
@@ -3727,7 +3731,7 @@ function loadFromConfig($textarea, $builderBody) {
     }
 
     const tokenize = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
-    const loadI18n = rex.tinymceProfileI18n || {};
+    const loadI18n = Object.assign({}, rex.tinymceProfileBuilderI18n || {}, rex.tinymceProfileI18n || {});
     const profileOptions = (typeof rex !== 'undefined' && rex.tinymceProfileOptions) ? rex.tinymceProfileOptions : {};
     const addonToolbarSet = new Set(profileOptions.addon_toolbar_buttons || []);
     const forToolbarSet = new Set(profileOptions.for_toolbar_buttons || []);

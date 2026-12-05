@@ -313,7 +313,7 @@ if ('' === $func) {
 
     $message .= '<p style="margin-bottom:12px;">' . $importForm . ' <a class="btn btn-sm btn-primary" href="' . $exportAllUrl . '">' . rex_i18n::msg('tinymce_profile_export_all') . '</a></p>';
     $message .= '<p class="text-muted" style="margin-bottom:12px;">'
-        . 'Bei Problemen mit Profilen: '
+        . rex_i18n::msg('tinymce_profiles_problems_hint') . ' '
         . '<a class="btn btn-xs btn-default" style="margin-left:8px;" href="' . $profileFixerUrl . '">' . rex_i18n::msg('tinymce_migration_title') . '</a>'
         . '</p>';
     $list = rex_list::factory("SELECT id, name, description FROM $profileTable ORDER BY id");
