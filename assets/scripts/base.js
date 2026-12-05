@@ -30,6 +30,23 @@ window.rex5MediaplaceBridge = {
     }
 };
 
+// Deutsch oder Englisch: Sprache des Editors (Option language), sonst die des
+// Backends (<html lang>); ohne beides Deutsch wie bisher.
+function rex5IsGerman(editor) {
+    let lang = '';
+    try {
+        lang = (editor && editor.options) ? String(editor.options.get('language') || '') : '';
+    } catch (e) {
+        lang = '';
+    }
+    return /^de/i.test(lang || document.documentElement.lang || 'de');
+}
+
+// Text je nach Sprache (siehe rex5IsGerman)
+function rex5Tr(editor, de, en) {
+    return rex5IsGerman(editor) ? de : en;
+}
+
 // Sprach-ID aus dem clang-Parameter der aktuellen Seiten-URL, oder null
 // wenn keiner gesetzt ist (z.B. auf Seiten ausserhalb der Struktur).
 function getClangFromUrl() {
@@ -53,8 +70,9 @@ function showAltLanguagePicker(languages, callback) {
         + 'background:#fff;border:1px solid #ccc;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:12px 14px;'
         + 'font:13px/1.4 sans-serif;color:#222;min-width:220px;';
 
+    let editor = (typeof tinymce !== 'undefined') ? tinymce.activeEditor : null;
     let label = document.createElement('div');
-    label.textContent = 'Sprache für ALT-Text wählen';
+    label.textContent = rex5Tr(editor, 'Sprache für ALT-Text wählen', 'Choose language for ALT text');
     label.style.cssText = 'margin-bottom:6px;font-weight:600;';
     overlay.appendChild(label);
 
@@ -72,7 +90,7 @@ function showAltLanguagePicker(languages, callback) {
     actions.style.cssText = 'text-align:right;';
     let okBtn = document.createElement('button');
     okBtn.type = 'button';
-    okBtn.textContent = 'Übernehmen';
+    okBtn.textContent = rex5Tr(editor, 'Übernehmen', 'Apply');
     okBtn.style.cssText = 'padding:4px 10px;';
     actions.appendChild(okBtn);
     overlay.appendChild(actions);
@@ -1145,14 +1163,14 @@ function tiny_init(container) {
                 let initialPhone = getSelectedTelValue();
 
                 editor.windowManager.open({
-                    title: 'Telefonlink einfügen',
+                    title: rex5Tr(editor, 'Telefonlink einfügen', 'Insert phone link'),
                     body: {
                         type: 'panel',
                         items: [
                             {
                                 type: 'input',
                                 name: 'phone',
-                                label: 'Telefonnummer',
+                                label: rex5Tr(editor, 'Telefonnummer', 'Phone number'),
                                 placeholder: '+49 221 1234567'
                             }
                         ]
@@ -1164,12 +1182,12 @@ function tiny_init(container) {
                         {
                             type: 'cancel',
                             name: 'cancel',
-                            text: 'Abbrechen'
+                            text: rex5Tr(editor, 'Abbrechen', 'Cancel')
                         },
                         {
                             type: 'submit',
                             name: 'save',
-                            text: 'Einfügen',
+                            text: rex5Tr(editor, 'Einfügen', 'Insert'),
                             buttonType: 'primary'
                         }
                     ],
@@ -1359,14 +1377,14 @@ function tiny_init(container) {
 
             editor.ui.registry.addButton('phonelink', {
                 icon: 'phonelink',
-                tooltip: 'Telefonlink einfügen',
+                tooltip: rex5Tr(editor, 'Telefonlink einfügen', 'Insert phone link'),
                 onAction: function() {
                     openTelLinkDialog();
                 }
             });
 
             editor.ui.registry.addMenuItem('phonelink', {
-                text: 'Telefonlink',
+                text: rex5Tr(editor, 'Telefonlink', 'Phone link'),
                 onAction: function() {
                     openTelLinkDialog();
                 }
@@ -1415,7 +1433,7 @@ function tiny_init(container) {
                 // Register toolbar button 'stylesets'
                 editor.ui.registry.addMenuButton('stylesets', {
                     text: 'Styles',
-                    tooltip: 'Style-Sets',
+                    tooltip: rex5Tr(editor, 'Style-Sets', 'Style sets'),
                     fetch: function(callback) {
                         callback(buildMenuItems(options.style_formats));
                     }
@@ -1423,7 +1441,7 @@ function tiny_init(container) {
                 
                 // Register menu item 'stylesets' for Format menu
                 editor.ui.registry.addNestedMenuItem('stylesets', {
-                    text: 'Style-Sets',
+                    text: rex5Tr(editor, 'Style-Sets', 'Style sets'),
                     getSubmenuItems: function() {
                         return buildMenuItems(options.style_formats);
                     }

@@ -401,6 +401,28 @@ class Assets
 
             \rex_view::setJsProperty('tinymceProfileI18n', $i18n);
 
+            // Weitere Texte nur für den Profil-Assistenten. Eigene Eigenschaft, weil der visuelle Designer
+            // tinymceProfileI18n mitbenutzt und für diese Schlüssel eigene, kürzere Texte hat.
+            $builderI18n = [];
+            foreach ([
+                'auto_hide_toolbar_help', 'color_cols', 'color_map_raw_help', 'color_map_raw_label', 'color_mapping',
+                'color_mapping_add', 'color_mapping_color', 'color_mapping_demo', 'color_mapping_enable', 'color_mapping_label',
+                'context_items', 'context_result', 'convert_urls_help', 'custom_colors', 'disable_emoticons',
+                'entity_encoding_help', 'group_advanced', 'group_basics', 'group_plugins', 'group_presets',
+                'group_toolbar_extras', 'group_toolbars', 'imagewidth_compat_warn', 'imagewidth_compat_warn_help', 'insert_items',
+                'insert_result', 'link_yform_section', 'list_bullet_styles', 'list_bullet_styles_help', 'list_number_styles',
+                'list_number_styles_help', 'list_style_options', 'list_style_options_help', 'search', 'show_insert_toolbar',
+                'table_advtab', 'table_appearance_options', 'table_cell_advtab', 'table_row_advtab', 'table_toolbar_example',
+                'table_toolbar_help', 'toc_settings', 'url_encoding_options', 'yform_field_placeholder', 'yform_table_placeholder',
+                'yform_title_placeholder', 'yform_url_placeholder',
+            ] as $key) {
+                $builderI18n[$key] = \rex_i18n::msg('tinymce_' . $key);
+            }
+            foreach (['auto_hide_toolbar_help', 'convert_urls_help', 'entity_encoding_help', 'imagewidth_compat_warn_help'] as $key) {
+                $builderI18n[$key] = \rex_i18n::rawMsg('tinymce_' . $key);
+            }
+            \rex_view::setJsProperty('tinymceProfileBuilderI18n', $builderI18n);
+
             $options = [
                 'plugins' => [
                     'preview', 'searchreplace', 'autolink', 'directionality', 'visualblocks', 'visualchars', 'fullscreen',
@@ -440,19 +462,19 @@ class Assets
                 // menu entries registered by custom_plugins via editor.ui.registry.addMenuItem().
                 'custom_menu_items' => [
                     'for_oembed'           => 'oEmbed (YouTube/Vimeo)',
-                    'for_video'            => 'Video (Mediapool)',
+                    'for_video'            => \rex_i18n::rawMsg('tinymce_menu_item_for_video'),
                     'for_htmlembed'        => 'HTML Embed',
-                    'for_checklist'        => 'Checkliste',
-                    'for_checklist_feature' => 'Checkliste – Feature',
-                    'for_footnote'         => 'Fußnote',
-                    'for_a11y'             => 'Barrierefreiheit prüfen…',
-                    'for_toc'              => 'Inhaltsverzeichnis',
-                    'for_markdown_paste'   => 'Markdown einfügen…',
-                    'for_chars_symbols'    => 'Zeichen, Symbole & Emoji',
-                    'for_chars_symbols_invisibles' => 'Unsichtbare Zeichen anzeigen',
-                    'for_abbr'             => 'Abkürzung (abbr)',
-                    'for_linkoptions'      => 'Link-Eigenschaften',
-                    'phonelink'            => 'Telefonlink',
+                    'for_checklist'        => \rex_i18n::rawMsg('tinymce_menu_item_for_checklist'),
+                    'for_checklist_feature' => \rex_i18n::rawMsg('tinymce_menu_item_for_checklist_feature'),
+                    'for_footnote'         => \rex_i18n::rawMsg('tinymce_menu_item_for_footnote'),
+                    'for_a11y'             => \rex_i18n::rawMsg('tinymce_menu_item_for_a11y'),
+                    'for_toc'              => \rex_i18n::rawMsg('tinymce_menu_item_for_toc'),
+                    'for_markdown_paste'   => \rex_i18n::rawMsg('tinymce_menu_item_for_markdown_paste'),
+                    'for_chars_symbols'    => \rex_i18n::rawMsg('tinymce_menu_item_for_chars_symbols'),
+                    'for_chars_symbols_invisibles' => \rex_i18n::rawMsg('tinymce_menu_item_for_chars_symbols_invisibles'),
+                    'for_abbr'             => \rex_i18n::rawMsg('tinymce_menu_item_for_abbr'),
+                    'for_linkoptions'      => \rex_i18n::rawMsg('tinymce_menu_item_for_linkoptions'),
+                    'phonelink'            => \rex_i18n::rawMsg('tinymce_menu_item_phonelink'),
                 ],
                 'external_plugins' => [],
                 // Names of plugins registered by OTHER AddOns (not bundled with

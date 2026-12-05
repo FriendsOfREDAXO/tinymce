@@ -23,7 +23,14 @@
 declare const tinymce: any;
 
 const WRAPPER_CLASS = 'for-htmlembed';
-const DIALOG_TITLE = 'HTML-/JS-Einbettung';
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
+const dialogTitle = (editor: any): string => tr(editor, 'HTML-/JS-Einbettung', 'HTML/JS embed');
 
 /**
  * Editor-Chrome (Rahmen + Badge) nur im Editor-Iframe.
@@ -102,19 +109,19 @@ const EDITOR_CSS = `
  * Erzeugt einen Preview-Text aus dem Code für das Badge-Label
  * (z. B. "script 248 Zeichen" oder "iframe" oder "HTML").
  */
-function buildLabel(code: string): string {
+function buildLabel(editor: any, code: string): string {
     const trimmed = code.trim();
-    if (!trimmed) return DIALOG_TITLE;
+    if (!trimmed) return dialogTitle(editor);
     // Erster Tag?
     const tagMatch = trimmed.match(/^<\s*([a-zA-Z][a-zA-Z0-9-]*)\b/);
     const kind = tagMatch ? tagMatch[1].toLowerCase() : 'html';
     const size = trimmed.length;
-    return `${kind} · ${size} Zeichen`;
+    return `${kind} · ${size} ${tr(editor, 'Zeichen', 'characters')}`;
 }
 
 function openDialog(editor: any, existingCode: string, onSubmit: (code: string) => void): void {
     const dialogApi = editor.windowManager.open({
-        title: DIALOG_TITLE,
+        title: dialogTitle(editor),
         size: 'large',
         body: {
             type: 'panel',
@@ -122,15 +129,15 @@ function openDialog(editor: any, existingCode: string, onSubmit: (code: string) 
                 {
                     type: 'textarea',
                     name: 'code',
-                    label: 'HTML, JavaScript oder CSS',
+                    label: tr(editor, 'HTML, JavaScript oder CSS', 'HTML, JavaScript or CSS'),
                     maximized: true
                 }
             ]
         },
         initialData: { code: existingCode },
         buttons: [
-            { type: 'cancel', text: 'Abbrechen' },
-            { type: 'submit', text: 'Übernehmen', primary: true }
+            { type: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+            { type: 'submit', text: tr(editor, 'Übernehmen', 'Apply'), primary: true }
         ],
         onSubmit: (api: any) => {
             const data = api.getData();
@@ -170,7 +177,7 @@ function insertEmbed(editor: any, code: string): void {
     const trimmed = code.trim();
     if (!trimmed) return;
 
-    const label = buildLabel(trimmed);
+    const label = buildLabel(editor, trimmed);
     const wrapperHtml =
         `<div class="${WRAPPER_CLASS}" contenteditable="false" data-for-embed-label="${editor.dom.encode(label)}">` +
         trimmed +
@@ -195,7 +202,7 @@ function updateEmbed(editor: any, wrapper: HTMLElement, code: string): void {
 
     editor.undoManager.transact(() => {
         wrapper.innerHTML = trimmed;
-        wrapper.setAttribute('data-for-embed-label', buildLabel(trimmed));
+        wrapper.setAttribute('data-for-embed-label', buildLabel(editor, trimmed));
         // Sicherheitsnetz: contenteditable-Schutz wieder herstellen
         wrapper.setAttribute('contenteditable', 'false');
     });
@@ -263,7 +270,7 @@ const Plugin = (): void => {
                     el.setAttribute('contenteditable', 'false');
                 }
                 if (!el.hasAttribute('data-for-embed-label')) {
-                    el.setAttribute('data-for-embed-label', buildLabel(el.innerHTML));
+                    el.setAttribute('data-for-embed-label', buildLabel(editor, el.innerHTML));
                 }
             });
         });
@@ -303,7 +310,7 @@ const Plugin = (): void => {
         // --- Toolbar-Button ---
         editor.ui.registry.addToggleButton('for_htmlembed', {
             icon: 'for-htmlembed',
-            tooltip: 'HTML-/JS-Einbettung',
+            tooltip: dialogTitle(editor),
             onAction: () => editor.execCommand('forHtmlEmbedInsert'),
             onSetup: (api: any) => {
                 const handler = () => api.setActive(!!findEmbed(editor));
@@ -315,7 +322,7 @@ const Plugin = (): void => {
         // --- Menu-Eintrag ---
         editor.ui.registry.addMenuItem('for_htmlembed', {
             icon: 'for-htmlembed',
-            text: 'HTML-/JS-Einbettung einfügen',
+            text: tr(editor, 'HTML-/JS-Einbettung einfügen', 'Insert HTML/JS embed'),
             onAction: () => editor.execCommand('forHtmlEmbedInsert')
         });
 
@@ -332,13 +339,13 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_htmlembed_edit', {
             icon: 'edit-block',
-            tooltip: 'Code bearbeiten',
+            tooltip: tr(editor, 'Code bearbeiten', 'Edit code'),
             onAction: () => editor.execCommand('forHtmlEmbedEdit')
         });
 
         editor.ui.registry.addButton('for_htmlembed_remove', {
             icon: 'remove',
-            tooltip: 'Einbettung entfernen',
+            tooltip: tr(editor, 'Einbettung entfernen', 'Remove embed'),
             onAction: () => {
                 const wrapper = findEmbed(editor);
                 if (!wrapper) return;

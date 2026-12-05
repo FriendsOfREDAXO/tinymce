@@ -23,6 +23,17 @@ interface MediaUploadConfig {
 }
 
 /* ================================================================== */
+/*  Sprache: Deutsch bei language de*, sonst Englisch                  */
+/* ================================================================== */
+
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
+/* ================================================================== */
 /*  Defaults (used when profiles.js config is absent)                 */
 /* ================================================================== */
 
@@ -200,7 +211,7 @@ function filenameFromHtml(html: string): string {
     return '';
 }
 
-function getErrorMessage(err: unknown): string {
+function getErrorMessage(editor: any, err: unknown): string {
     if (typeof err === 'string' && err !== '') {
         return err;
     }
@@ -212,7 +223,7 @@ function getErrorMessage(err: unknown): string {
         }
     }
 
-    return 'Upload fehlgeschlagen';
+    return tr(editor, 'Upload fehlgeschlagen', 'Upload failed');
 }
 
 /* ================================================================== */
@@ -228,7 +239,7 @@ function showCategoryDialog(editor: any, categories: MediaCategory[]): Promise<n
         const defaultValue = items.length > 0 ? items[0].value : '0';
 
         editor.windowManager.open({
-            title: 'Bild in Medienpool hochladen',
+            title: tr(editor, 'Bild in Medienpool hochladen', 'Upload image to media pool'),
             size: 'normal',
             body: {
                 type: 'panel',
@@ -237,19 +248,19 @@ function showCategoryDialog(editor: any, categories: MediaCategory[]): Promise<n
                         type: 'alertbanner',
                         level: 'info',
                         icon: 'image',
-                        text: 'Bitte wähle die Medienkategorie für das hochzuladende Bild.',
+                        text: tr(editor, 'Bitte wähle die Medienkategorie für das hochzuladende Bild.', 'Please choose the media category for the image to upload.'),
                     },
                     {
                         type: 'selectbox',
                         name: 'category',
-                        label: 'Medienkategorie',
+                        label: tr(editor, 'Medienkategorie', 'Media category'),
                         items,
                     },
                 ],
             },
             buttons: [
-                { type: 'cancel', name: 'cancel', text: 'Abbrechen' },
-                { type: 'submit', name: 'upload', text: 'Hochladen', primary: true },
+                { type: 'cancel', name: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+                { type: 'submit', name: 'upload', text: tr(editor, 'Hochladen', 'Upload'), primary: true },
             ],
             initialData: {
                 category: defaultValue,
@@ -566,16 +577,16 @@ const Plugin = (): void => {
 
                         if (isCancelled) {
                             editor.notificationManager.open({
-                                text: 'Upload abgebrochen',
+                                text: tr(editor, 'Upload abgebrochen', 'Upload cancelled'),
                                 type: 'info',
                                 timeout: 2000,
                             });
                             return;
                         }
 
-                        const message = getErrorMessage(err);
+                        const message = getErrorMessage(editor, err);
                         editor.notificationManager.open({
-                            text: 'Bild-Upload fehlgeschlagen: ' + message,
+                            text: tr(editor, 'Bild-Upload fehlgeschlagen: ', 'Image upload failed: ') + message,
                             type: 'error',
                             timeout: 6000,
                         });

@@ -24,6 +24,13 @@ const LIST_CLASS = 'for-checklist';
 const ITEM_CLASS = 'for-checklist__item';
 const DATA_ATTR = 'data-checked';
 
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
 /**
  * Wandelt CKE5 todo-list-Strukturen in unser Format um.
  *  Eingabe: <ul class="todo-list"><li><label class="todo-list__label">
@@ -314,7 +321,7 @@ const Plugin = (): void => {
         // --- Button + Menu: Todo-Checkliste ---
         editor.ui.registry.addToggleButton('for_checklist', {
             icon: 'for-checklist',
-            tooltip: 'Checkliste (To-Do)',
+            tooltip: tr(editor, 'Checkliste (To-Do)', 'Checklist (to-do)'),
             onAction: () => editor.execCommand('forChecklistToggle', false, 'todo'),
             onSetup: (api: any) => {
                 const check = activeForVariant('todo');
@@ -326,14 +333,14 @@ const Plugin = (): void => {
 
         editor.ui.registry.addMenuItem('for_checklist', {
             icon: 'for-checklist',
-            text: 'Checkliste (To-Do)',
+            text: tr(editor, 'Checkliste (To-Do)', 'Checklist (to-do)'),
             onAction: () => editor.execCommand('forChecklistToggle', false, 'todo')
         });
 
         // --- Button + Menu: Feature-Liste (kein Strikethrough) ---
         editor.ui.registry.addToggleButton('for_checklist_feature', {
             icon: 'for-checklist-feature',
-            tooltip: 'Feature-Liste',
+            tooltip: tr(editor, 'Feature-Liste', 'Feature list'),
             onAction: () => editor.execCommand('forChecklistToggle', false, 'feature'),
             onSetup: (api: any) => {
                 const check = activeForVariant('feature');
@@ -345,7 +352,7 @@ const Plugin = (): void => {
 
         editor.ui.registry.addMenuItem('for_checklist_feature', {
             icon: 'for-checklist-feature',
-            text: 'Feature-Liste',
+            text: tr(editor, 'Feature-Liste', 'Feature list'),
             onAction: () => editor.execCommand('forChecklistToggle', false, 'feature')
         });
 

@@ -70,14 +70,21 @@ const findGlossaryMatch = (
   return null;
 };
 
-const i18n = (editor: any, key: string, fallback: string): string => {
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+  /^de/i.test(String(editor.options.get("language") || document.documentElement.lang || "de"));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
+const i18n = (editor: any, key: string, de: string, en: string): string => {
   try {
     const msg = editor.translate("for_abbr." + key);
     if (msg && msg !== "for_abbr." + key) return msg;
   } catch (e) {
     /* noop */
   }
-  return fallback;
+  return tr(editor, de, en);
 };
 
 const openDialog = (editor: any): void => {
@@ -101,11 +108,11 @@ const openDialog = (editor: any): void => {
   }
 
   const buttons: any[] = [
-    { type: "cancel", name: "cancel", text: i18n(editor, "cancel", "Abbrechen") },
+    { type: "cancel", name: "cancel", text: i18n(editor, "cancel", "Abbrechen", "Cancel") },
     {
       type: "submit",
       name: "save",
-      text: i18n(editor, "save", "Speichern"),
+      text: i18n(editor, "save", "Speichern", "Save"),
       primary: true,
     },
   ];
@@ -113,14 +120,14 @@ const openDialog = (editor: any): void => {
     buttons.splice(1, 0, {
       type: "custom",
       name: "remove",
-      text: i18n(editor, "remove", "Entfernen"),
+      text: i18n(editor, "remove", "Entfernen", "Remove"),
     });
   }
 
   editor.windowManager.open({
     title: existing
-      ? i18n(editor, "title_edit", "Abkürzung bearbeiten")
-      : i18n(editor, "title_new", "Abkürzung einfügen"),
+      ? i18n(editor, "title_edit", "Abkürzung bearbeiten", "Edit abbreviation")
+      : i18n(editor, "title_new", "Abkürzung einfügen", "Insert abbreviation"),
     size: "normal",
     body: {
       type: "panel",
@@ -128,7 +135,7 @@ const openDialog = (editor: any): void => {
         {
           type: "input",
           name: "text",
-          label: i18n(editor, "label_text", 'Anzeigetext (z. B. "HTML")'),
+          label: i18n(editor, "label_text", 'Anzeigetext (z. B. "HTML")', 'Display text (e.g. "HTML")'),
         },
         {
           type: "input",
@@ -137,6 +144,7 @@ const openDialog = (editor: any): void => {
             editor,
             "label_title",
             "Langform / Erklärung (wird als title-Attribut gesetzt)",
+            "Full form / explanation (set as title attribute)",
           ),
         },
         {
@@ -146,6 +154,7 @@ const openDialog = (editor: any): void => {
             editor,
             "label_lang",
             'Sprache (optional, z. B. "en" für Fremdwörter)',
+            'Language (optional, e.g. "de" for foreign words)',
           ),
         },
         {
@@ -158,6 +167,9 @@ const openDialog = (editor: any): void => {
               "Das &lt;abbr&gt;-Element markiert Abkürzungen und Fremdwörter. " +
                 "Screenreader können den title-Inhalt vorlesen, Browser zeigen ihn beim Hovern an. " +
                 "Für Fremdwörter zusätzlich die Sprache setzen.",
+              "The &lt;abbr&gt; element marks abbreviations and foreign words. " +
+                "Screen readers can read out the title content, browsers show it on hover. " +
+                "For foreign words, also set the language.",
             ) +
             "</p>",
         },
@@ -195,6 +207,7 @@ const openDialog = (editor: any): void => {
             editor,
             "err_required",
             "Anzeigetext und Langform sind Pflichtfelder.",
+            "Display text and full form are required.",
           ),
         );
         return;
@@ -233,7 +246,7 @@ const register = (editor: any): void => {
 
   editor.ui.registry.addToggleButton(PLUGIN, {
     icon: PLUGIN,
-    tooltip: i18n(editor, "tooltip", "Abkürzung (abbr)"),
+    tooltip: i18n(editor, "tooltip", "Abkürzung (abbr)", "Abbreviation (abbr)"),
     onAction: () => openDialog(editor),
     onSetup: (api: any) => {
       const nodeChange = () => {
@@ -247,7 +260,7 @@ const register = (editor: any): void => {
 
   editor.ui.registry.addMenuItem(PLUGIN, {
     icon: PLUGIN,
-    text: i18n(editor, "menu_text", "Abkürzung…"),
+    text: i18n(editor, "menu_text", "Abkürzung…", "Abbreviation…"),
     onAction: () => openDialog(editor),
   });
 
@@ -263,7 +276,7 @@ const register = (editor: any): void => {
   // Tastaturkürzel: Ctrl/Cmd + Alt + A
   editor.addShortcut(
     "meta+alt+a",
-    i18n(editor, "tooltip", "Abkürzung (abbr)"),
+    i18n(editor, "tooltip", "Abkürzung (abbr)", "Abbreviation (abbr)"),
     () => openDialog(editor),
   );
 };

@@ -6,8 +6,12 @@
 (function (global) {
     'use strict';
 
-    var LANGUAGES = [['Deutsch', 'de'], ['Englisch', 'en'], ['Französisch', 'fr'], ['Spanisch', 'es'], ['Italienisch', 'it']];
-    var COLORS = ['#1d4ed8', 'Blau', '#0f766e', 'Türkis', '#16a34a', 'Grün', '#ca8a04', 'Gold', '#dc2626', 'Rot', '#7c3aed', 'Violett'];
+    // Vorgabewerte (Presets, Beispiele) in der Sprache des Backend-Benutzers; t() ist in render() schon belegt
+    var isDe = /^de/i.test(document.documentElement.lang || '');
+    function byLang(deText, en) { return isDe ? deText : en; }
+
+    var LANGUAGES = [[byLang('Deutsch', 'German'), 'de'], [byLang('Englisch', 'English'), 'en'], [byLang('Französisch', 'French'), 'fr'], [byLang('Spanisch', 'Spanish'), 'es'], [byLang('Italienisch', 'Italian'), 'it']];
+    var COLORS = ['#1d4ed8', byLang('Blau', 'Blue'), '#0f766e', byLang('Türkis', 'Turquoise'), '#16a34a', byLang('Grün', 'Green'), '#ca8a04', 'Gold', '#dc2626', byLang('Rot', 'Red'), '#7c3aed', byLang('Violett', 'Violet')];
     var NUMBER_STYLES = ['default', 'lower-alpha', 'lower-greek', 'lower-roman', 'upper-alpha', 'upper-roman'];
     var BULLET_STYLES = ['default', 'disc', 'circle', 'square'];
     var NOREFERRER = "function (attrs) {\n    if (!attrs || attrs.target !== '_blank') { return; }\n    var rel = (attrs.rel || '').toLowerCase().split(/\\s+/).filter(Boolean);\n    if (rel.indexOf('noopener') === -1) { rel.push('noopener'); }\n    if (rel.indexOf('noreferrer') === -1) { rel.push('noreferrer'); }\n    attrs.rel = rel.join(' ');\n}";
@@ -17,25 +21,25 @@
     function presets(list) { return list.map(function (p) { return { label: p[0], class: p[1] }; }); }
 
     function imagePresets(template, bp) {
-        var none = ['Keine', ''], plain = ['Kein Effekt', ''], at = bp.charAt(0) === '@' ? bp : '', pre = bp && bp.charAt(0) !== '@' ? bp + '-' : '';
+        var none = [byLang('Keine', 'None'), ''], plain = [byLang('Kein Effekt', 'No effect'), ''], at = bp.charAt(0) === '@' ? bp : '', pre = bp && bp.charAt(0) !== '@' ? bp + '-' : '';
         if (template === 'uikit') {
             return [
-                presets([['Original', ''], ['Klein (150px)', 'uk-width-small' + at], ['Mittel (300px)', 'uk-width-medium' + at], ['Groß (450px)', 'uk-width-large' + at], ['XL (600px)', 'uk-width-xlarge' + at], ['1/2 (50%)', 'uk-width-1-2' + at], ['1/3 (33%)', 'uk-width-1-3' + at], ['1/4 (25%)', 'uk-width-1-4' + at], ['2/3 (66%)', 'uk-width-2-3' + at], ['3/4 (75%)', 'uk-width-3-4' + at], ['100%', 'uk-width-1-1']]),
-                presets([none, ['Links (Text umfließt)', 'uk-float-left uk-margin-right uk-margin-bottom'], ['Rechts (Text umfließt)', 'uk-float-right uk-margin-left uk-margin-bottom'], ['Zentriert', 'uk-display-block uk-margin-auto']]),
-                presets([plain, ['Schatten klein', 'uk-box-shadow-small'], ['Schatten mittel', 'uk-box-shadow-medium'], ['Schatten groß', 'uk-box-shadow-large'], ['Abgerundet', 'uk-border-rounded'], ['Rund (Kreis)', 'uk-border-circle'], ['Rahmen', 'uk-border']])
+                presets([['Original', ''], [byLang('Klein (150px)', 'Small (150px)'), 'uk-width-small' + at], [byLang('Mittel (300px)', 'Medium (300px)'), 'uk-width-medium' + at], [byLang('Groß (450px)', 'Large (450px)'), 'uk-width-large' + at], ['XL (600px)', 'uk-width-xlarge' + at], ['1/2 (50%)', 'uk-width-1-2' + at], ['1/3 (33%)', 'uk-width-1-3' + at], ['1/4 (25%)', 'uk-width-1-4' + at], ['2/3 (66%)', 'uk-width-2-3' + at], ['3/4 (75%)', 'uk-width-3-4' + at], ['100%', 'uk-width-1-1']]),
+                presets([none, [byLang('Links (Text umfließt)', 'Left (text wraps)'), 'uk-float-left uk-margin-right uk-margin-bottom'], [byLang('Rechts (Text umfließt)', 'Right (text wraps)'), 'uk-float-right uk-margin-left uk-margin-bottom'], [byLang('Zentriert', 'Centered'), 'uk-display-block uk-margin-auto']]),
+                presets([plain, [byLang('Schatten klein', 'Small shadow'), 'uk-box-shadow-small'], [byLang('Schatten mittel', 'Medium shadow'), 'uk-box-shadow-medium'], [byLang('Schatten groß', 'Large shadow'), 'uk-box-shadow-large'], [byLang('Abgerundet', 'Rounded'), 'uk-border-rounded'], [byLang('Rund (Kreis)', 'Round (circle)'), 'uk-border-circle'], [byLang('Rahmen', 'Border'), 'uk-border']])
             ];
         }
         if (template === 'bootstrap') {
             return [
                 presets([['Original', ''], ['25%', 'col-' + pre + '3'], ['33%', 'col-' + pre + '4'], ['50%', 'col-' + pre + '6'], ['66%', 'col-' + pre + '8'], ['75%', 'col-' + pre + '9'], ['100%', 'col-12']]),
-                presets([none, ['Links (Text umfließt)', 'float-start me-3 mb-3'], ['Rechts (Text umfließt)', 'float-end ms-3 mb-3'], ['Zentriert', 'd-block mx-auto']]),
-                presets([plain, ['Schatten klein', 'shadow-sm'], ['Schatten', 'shadow'], ['Schatten groß', 'shadow-lg'], ['Abgerundet', 'rounded'], ['Rund (Kreis)', 'rounded-circle'], ['Rahmen', 'border']])
+                presets([none, [byLang('Links (Text umfließt)', 'Left (text wraps)'), 'float-start me-3 mb-3'], [byLang('Rechts (Text umfließt)', 'Right (text wraps)'), 'float-end ms-3 mb-3'], [byLang('Zentriert', 'Centered'), 'd-block mx-auto']]),
+                presets([plain, [byLang('Schatten klein', 'Small shadow'), 'shadow-sm'], [byLang('Schatten', 'Shadow'), 'shadow'], [byLang('Schatten groß', 'Large shadow'), 'shadow-lg'], [byLang('Abgerundet', 'Rounded'), 'rounded'], [byLang('Rund (Kreis)', 'Round (circle)'), 'rounded-circle'], [byLang('Rahmen', 'Border'), 'border']])
             ];
         }
         return [
-            presets([['Original', ''], ['Klein (150px)', 'img-width-small'], ['Mittel (300px)', 'img-width-medium'], ['Groß (600px)', 'img-width-large'], ['XL (900px)', 'img-width-xlarge'], ['25%', 'img-width-25'], ['33%', 'img-width-33'], ['50%', 'img-width-50'], ['66%', 'img-width-66'], ['75%', 'img-width-75'], ['100%', 'img-width-full']]),
-            presets([none, ['Links (Text umfließt)', 'img-align-left'], ['Rechts (Text umfließt)', 'img-align-right'], ['Zentriert', 'img-align-center']]),
-            presets([plain, ['Schatten klein', 'img-shadow-small'], ['Schatten mittel', 'img-shadow-medium'], ['Schatten groß', 'img-shadow-large'], ['Abgerundet', 'img-rounded'], ['Stark abgerundet', 'img-rounded-large'], ['Rund (Kreis)', 'img-circle'], ['Rahmen', 'img-border'], ['Rahmen (dunkel)', 'img-border-dark']])
+            presets([['Original', ''], [byLang('Klein (150px)', 'Small (150px)'), 'img-width-small'], [byLang('Mittel (300px)', 'Medium (300px)'), 'img-width-medium'], [byLang('Groß (600px)', 'Large (600px)'), 'img-width-large'], ['XL (900px)', 'img-width-xlarge'], ['25%', 'img-width-25'], ['33%', 'img-width-33'], ['50%', 'img-width-50'], ['66%', 'img-width-66'], ['75%', 'img-width-75'], ['100%', 'img-width-full']]),
+            presets([none, [byLang('Links (Text umfließt)', 'Left (text wraps)'), 'img-align-left'], [byLang('Rechts (Text umfließt)', 'Right (text wraps)'), 'img-align-right'], [byLang('Zentriert', 'Centered'), 'img-align-center']]),
+            presets([plain, [byLang('Schatten klein', 'Small shadow'), 'img-shadow-small'], [byLang('Schatten mittel', 'Medium shadow'), 'img-shadow-medium'], [byLang('Schatten groß', 'Large shadow'), 'img-shadow-large'], [byLang('Abgerundet', 'Rounded'), 'img-rounded'], [byLang('Stark abgerundet', 'Strongly rounded'), 'img-rounded-large'], [byLang('Rund (Kreis)', 'Round (circle)'), 'img-circle'], [byLang('Rahmen', 'Border'), 'img-border'], [byLang('Rahmen (dunkel)', 'Border (dark)'), 'img-border-dark']])
         ];
     }
 
@@ -208,7 +212,7 @@
                 fixedList('codesample_languages', a('default_codesample_languages'), [['HTML/XML', 'markup'], ['JavaScript', 'javascript'], ['CSS', 'css'], ['PHP', 'php'], ['Ruby', 'ruby'], ['Python', 'python'], ['Java', 'java'], ['C', 'c'], ['C#', 'csharp'], ['C++', 'cpp']].map(function (l) { return { text: l[0], value: l[1] }; }))),
             headings,
             heading(a('content_langs'), a('content_langs_help')),
-            table([{ key: 'title', label: a('content_langs_title'), required: true, placeholder: 'Deutsch' }, { key: 'code', label: a('content_langs_code'), required: true, placeholder: 'de' }, { key: 'customCode', label: a('content_langs_customcode') }], langs, function (list) {
+            table([{ key: 'title', label: a('content_langs_title'), required: true, placeholder: byLang('Deutsch', 'German') }, { key: 'code', label: a('content_langs_code'), required: true, placeholder: 'de' }, { key: 'customCode', label: a('content_langs_customcode') }], langs, function (list) {
                 apply('content_langs', list.length ? JSON.stringify(list.map(function (l) { var copy = Object.assign({}, l); if (!copy.customCode) { delete copy.customCode; } return copy; })) : null);
             }, [[a('content_langs_add'), function (list) { list.push({}); }], [a('content_langs_presets'), function (list) {
                 LANGUAGES.forEach(function (l) { if (!list.some(function (x) { return x.code === l[1]; })) { list.push({ title: l[0], code: l[1] }); } });

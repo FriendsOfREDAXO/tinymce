@@ -35,15 +35,22 @@ interface ProviderMatch {
 
 interface Preset { label: string; value: string; }
 
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
 /** Interne Marker, die beim Speichern entfernt werden. */
 const INTERNAL_CLASSES = ['for-oembed', 'for-oembed--youtube', 'for-oembed--vimeo'];
 
 /** Default-Presets für Seitenverhältnis (überschreibbar via `oembedratio_presets`). */
-const DEFAULT_RATIO_PRESETS: Preset[] = [
-    { label: '16:9 (Querformat)', value: '' }, // default, keine Klasse
+const DEFAULT_RATIO_PRESETS = (editor: any): Preset[] => [
+    { label: tr(editor, '16:9 (Querformat)', '16:9 (landscape)'), value: '' }, // default, keine Klasse
     { label: '4:3',              value: 'for-oembed--ratio-4-3' },
-    { label: '1:1 (Quadrat)',    value: 'for-oembed--ratio-1-1' },
-    { label: '9:16 (Hochkant)',  value: 'for-oembed--ratio-9-16' },
+    { label: tr(editor, '1:1 (Quadrat)', '1:1 (square)'),    value: 'for-oembed--ratio-1-1' },
+    { label: tr(editor, '9:16 (Hochkant)', '9:16 (portrait)'),  value: 'for-oembed--ratio-9-16' },
     { label: '21:9 (Cinemascope)', value: 'for-oembed--ratio-21-9' }
 ];
 
@@ -57,20 +64,20 @@ const RATIO_TO_CLASS: Record<string, string> = {
 };
 
 /** Default-Presets für Breite (werden durch Profil-Option `oembedwidth_presets` überschrieben). */
-const DEFAULT_WIDTH_PRESETS: Preset[] = [
+const DEFAULT_WIDTH_PRESETS = (editor: any): Preset[] => [
     { label: 'Original', value: '' },
-    { label: 'Klein',    value: 'for-oembed--w-sm' },
-    { label: 'Mittel',   value: 'for-oembed--w-md' },
-    { label: 'Groß',     value: 'for-oembed--w-lg' },
-    { label: 'Volle Breite', value: 'for-oembed--w-full' }
+    { label: tr(editor, 'Klein', 'Small'),    value: 'for-oembed--w-sm' },
+    { label: tr(editor, 'Mittel', 'Medium'),   value: 'for-oembed--w-md' },
+    { label: tr(editor, 'Groß', 'Large'),     value: 'for-oembed--w-lg' },
+    { label: tr(editor, 'Volle Breite', 'Full width'), value: 'for-oembed--w-full' }
 ];
 
 /** Default-Presets für Ausrichtung / Textumlauf. */
-const DEFAULT_ALIGN_PRESETS: Preset[] = [
-    { label: 'Keine',       value: '' },
-    { label: 'Links (Umlauf)',  value: 'for-oembed--align-left' },
-    { label: 'Zentriert',   value: 'for-oembed--align-center' },
-    { label: 'Rechts (Umlauf)', value: 'for-oembed--align-right' }
+const DEFAULT_ALIGN_PRESETS = (editor: any): Preset[] => [
+    { label: tr(editor, 'Keine', 'None'),       value: '' },
+    { label: tr(editor, 'Links (Umlauf)', 'Left (wrap text)'),  value: 'for-oembed--align-left' },
+    { label: tr(editor, 'Zentriert', 'Centered'),   value: 'for-oembed--align-center' },
+    { label: tr(editor, 'Rechts (Umlauf)', 'Right (wrap text)'), value: 'for-oembed--align-right' }
 ];
 
 function getPresets(editor: any, option: string, fallback: Preset[]): Preset[] {
@@ -149,7 +156,7 @@ function extractUserClasses(el: Element | null): string[] {
 }
 
 /** Preview-Figure fürs Editor-DOM (Poster als img, contenteditable=false). */
-function buildPreviewHtml(match: ProviderMatch, userClasses: string[] = []): string {
+function buildPreviewHtml(editor: any, match: ProviderMatch, userClasses: string[] = []): string {
     const providerClass = `for-oembed--${match.provider}`;
     const providerLabel = match.provider === 'youtube' ? 'YouTube' : 'Vimeo';
     const allClasses = ['media', 'for-oembed', providerClass, ...userClasses].filter(Boolean).join(' ');
@@ -162,10 +169,10 @@ function buildPreviewHtml(match: ProviderMatch, userClasses: string[] = []): str
             `<div class="for-oembed__toolbar" data-for-oembed-toolbar>` +
                 `<span class="for-oembed__badge for-oembed__badge--${escapeAttr(match.provider)}">${providerLabel}</span>` +
                 `<span class="for-oembed__url" title="${escapeAttr(match.canonicalUrl)}">${escapeAttr(match.canonicalUrl)}</span>` +
-                `<button type="button" class="for-oembed__btn for-oembed__btn--stop" data-for-oembed-stop title="Stoppen" aria-label="Stoppen">` +
+                `<button type="button" class="for-oembed__btn for-oembed__btn--stop" data-for-oembed-stop title="${escapeAttr(tr(editor, 'Stoppen', 'Stop'))}" aria-label="${escapeAttr(tr(editor, 'Stoppen', 'Stop'))}">` +
                     `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" ry="1.5" fill="currentColor"/></svg>` +
                 `</button>` +
-                `<button type="button" class="for-oembed__btn for-oembed__btn--handle" data-for-oembed-select title="Video auswählen" aria-label="Video auswählen">` +
+                `<button type="button" class="for-oembed__btn for-oembed__btn--handle" data-for-oembed-select title="${escapeAttr(tr(editor, 'Video auswählen', 'Select video'))}" aria-label="${escapeAttr(tr(editor, 'Video auswählen', 'Select video'))}">` +
                     `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 4h12v2H2zM2 10h12v2H2z" fill="currentColor"/></svg>` +
                 `</button>` +
             `</div>` +
@@ -193,7 +200,7 @@ function escapeAttr(v: string): string {
  * Wandelt <figure class="media"><oembed url="…"></oembed></figure>
  * innerhalb eines Container-Elements in Preview-Figures um.
  */
-function expandOembedsInEditor(root: Element): void {
+function expandOembedsInEditor(editor: any, root: Element): void {
     // Figures mit Oembed-Tags finden
     const figures = Array.from(root.querySelectorAll('figure.media'));
     figures.forEach((fig) => {
@@ -205,7 +212,7 @@ function expandOembedsInEditor(root: Element): void {
         // User-Klassen (Breite/Ausrichtung) aus Save-figure übernehmen
         const userClasses = extractUserClasses(fig);
         const placeholder = document.createElement('div');
-        placeholder.innerHTML = buildPreviewHtml(match, userClasses);
+        placeholder.innerHTML = buildPreviewHtml(editor, match, userClasses);
         const preview = placeholder.firstElementChild;
         if (preview && fig.parentNode) {
             fig.parentNode.replaceChild(preview, fig);
@@ -220,7 +227,7 @@ function expandOembedsInEditor(root: Element): void {
         const match = parseUrl(url);
         if (!match) return;
         const placeholder = document.createElement('div');
-        placeholder.innerHTML = buildPreviewHtml(match);
+        placeholder.innerHTML = buildPreviewHtml(editor, match);
         const preview = placeholder.firstElementChild;
         if (preview && oembed.parentNode) {
             oembed.parentNode.replaceChild(preview, oembed);
@@ -448,7 +455,7 @@ figure.for-oembed.for-oembed--ratio-1-1 {
 
 function openDialog(editor: any, initialUrl: string, onSubmit: (url: string) => void): void {
     editor.windowManager.open({
-        title: 'Video einbetten (YouTube / Vimeo)',
+        title: tr(editor, 'Video einbetten (YouTube / Vimeo)', 'Embed video (YouTube / Vimeo)'),
         body: {
             type: 'panel',
             items: [
@@ -456,25 +463,25 @@ function openDialog(editor: any, initialUrl: string, onSubmit: (url: string) => 
                     type: 'input',
                     name: 'url',
                     label: 'URL',
-                    placeholder: 'https://www.youtube.com/watch?v=…  oder  https://vimeo.com/…'
+                    placeholder: tr(editor, 'https://www.youtube.com/watch?v=…  oder  https://vimeo.com/…', 'https://www.youtube.com/watch?v=…  or  https://vimeo.com/…')
                 },
                 {
                     type: 'htmlpanel',
-                    html: '<p style="color:#888;font-size:12px;margin:4px 0 0;">Unterstützt: YouTube, YouTube Shorts, youtu.be, Vimeo. Das Video wird im CKE5-kompatiblen <code>&lt;oembed&gt;</code>-Format gespeichert.</p>'
+                    html: '<p style="color:#888;font-size:12px;margin:4px 0 0;">' + tr(editor, 'Unterstützt: YouTube, YouTube Shorts, youtu.be, Vimeo. Das Video wird im CKE5-kompatiblen <code>&lt;oembed&gt;</code>-Format gespeichert.', 'Supported: YouTube, YouTube Shorts, youtu.be, Vimeo. The video is saved in the CKE5-compatible <code>&lt;oembed&gt;</code> format.') + '</p>'
                 }
             ]
         },
         initialData: { url: initialUrl },
         buttons: [
-            { type: 'cancel', text: 'Abbrechen' },
-            { type: 'submit', text: 'Übernehmen', primary: true }
+            { type: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+            { type: 'submit', text: tr(editor, 'Übernehmen', 'Apply'), primary: true }
         ],
         onSubmit: (api: any) => {
             const data = api.getData();
             const url = (data.url || '').toString().trim();
             const match = parseUrl(url);
             if (!match) {
-                editor.windowManager.alert('Die URL wird nicht unterstützt. Es werden YouTube- und Vimeo-URLs erkannt.');
+                editor.windowManager.alert(tr(editor, 'Die URL wird nicht unterstützt. Es werden YouTube- und Vimeo-URLs erkannt.', 'This URL is not supported. YouTube and Vimeo URLs are recognised.'));
                 return;
             }
             onSubmit(url);
@@ -497,7 +504,7 @@ function insertOembed(editor: any, url: string): void {
         initialClasses.push(RATIO_TO_CLASS[match.suggestedRatio]);
     }
     editor.undoManager.transact(() => {
-        editor.insertContent(buildPreviewHtml(match, initialClasses) + '<p>&nbsp;</p>');
+        editor.insertContent(buildPreviewHtml(editor, match, initialClasses) + '<p>&nbsp;</p>');
     });
     editor.nodeChanged();
 }
@@ -507,7 +514,7 @@ function updateOembed(editor: any, figure: HTMLElement, url: string): void {
     if (!match) return;
     const userClasses = extractUserClasses(figure);
     const placeholder = document.createElement('div');
-    placeholder.innerHTML = buildPreviewHtml(match, userClasses);
+    placeholder.innerHTML = buildPreviewHtml(editor, match, userClasses);
     const newFig = placeholder.firstElementChild as HTMLElement | null;
     if (!newFig) return;
     editor.undoManager.transact(() => {
@@ -549,7 +556,7 @@ function deactivateIframeInFigure(editor: any, figure: HTMLElement): void {
     if (!match) return;
     const userClasses = extractUserClasses(figure);
     const placeholder = document.createElement('div');
-    placeholder.innerHTML = buildPreviewHtml(match, userClasses);
+    placeholder.innerHTML = buildPreviewHtml(editor, match, userClasses);
     const freshFig = placeholder.firstElementChild as HTMLElement | null;
     if (!freshFig) return;
     figure.parentNode?.replaceChild(freshFig, figure);
@@ -627,12 +634,12 @@ const Plugin = (): void => {
         editor.on('init', () => {
             try { editor.dom.addStyle(EDITOR_CSS); } catch (_e) { /* noop */ }
             // Bereits beim initialen Content: oembeds entfalten
-            try { expandOembedsInEditor(editor.getBody()); } catch (_e) { /* noop */ }
+            try { expandOembedsInEditor(editor, editor.getBody()); } catch (_e) { /* noop */ }
         });
 
         // --- Nach jedem SetContent: <oembed> in Preview entfalten ---
         editor.on('SetContent', () => {
-            try { expandOembedsInEditor(editor.getBody()); } catch (_e) { /* noop */ }
+            try { expandOembedsInEditor(editor, editor.getBody()); } catch (_e) { /* noop */ }
         });
 
         // --- Beim GetContent (Speichern): Preview zurück in <oembed> ---
@@ -700,7 +707,7 @@ const Plugin = (): void => {
             if (!url) return;
             const match = parseUrl(url);
             if (!match) return;
-            e.content = buildPreviewHtml(match);
+            e.content = buildPreviewHtml(editor, match);
         });
 
         // --- Klick auf Play/Poster/Toolbar ---
@@ -788,7 +795,7 @@ const Plugin = (): void => {
         // --- Toolbar + Menu ---
         editor.ui.registry.addToggleButton('for_oembed', {
             icon: 'for-oembed',
-            tooltip: 'Video einbetten (YouTube / Vimeo)',
+            tooltip: tr(editor, 'Video einbetten (YouTube / Vimeo)', 'Embed video (YouTube / Vimeo)'),
             onAction: () => editor.execCommand('forOembedInsert'),
             onSetup: (api: any) => {
                 const handler = () => api.setActive(!!findOembed(editor));
@@ -799,7 +806,7 @@ const Plugin = (): void => {
 
         editor.ui.registry.addMenuItem('for_oembed', {
             icon: 'for-oembed',
-            text: 'Video einbetten (YouTube / Vimeo)',
+            text: tr(editor, 'Video einbetten (YouTube / Vimeo)', 'Embed video (YouTube / Vimeo)'),
             onAction: () => editor.execCommand('forOembedInsert')
         });
 
@@ -815,11 +822,11 @@ const Plugin = (): void => {
         });
 
         // --- Breiten-Menübutton ---
-        const widthPresets = getPresets(editor, 'oembedwidth_presets', DEFAULT_WIDTH_PRESETS);
+        const widthPresets = getPresets(editor, 'oembedwidth_presets', DEFAULT_WIDTH_PRESETS(editor));
         const widthValues = widthPresets.map((p) => p.value).filter(Boolean);
         editor.ui.registry.addMenuButton('for_oembed_width', {
             icon: 'resize',
-            tooltip: 'Breite',
+            tooltip: tr(editor, 'Breite', 'Width'),
             fetch: (cb: any) => {
                 const fig = findOembed(editor);
                 const active = activePresetValue(fig, widthPresets);
@@ -835,11 +842,11 @@ const Plugin = (): void => {
         });
 
         // --- Ausrichtungs-Menübutton (Textumlauf) ---
-        const alignPresets = getPresets(editor, 'oembedalign_presets', DEFAULT_ALIGN_PRESETS);
+        const alignPresets = getPresets(editor, 'oembedalign_presets', DEFAULT_ALIGN_PRESETS(editor));
         const alignValues = alignPresets.map((p) => p.value).filter(Boolean);
         editor.ui.registry.addMenuButton('for_oembed_align', {
             icon: 'align-left',
-            tooltip: 'Ausrichtung / Textumlauf',
+            tooltip: tr(editor, 'Ausrichtung / Textumlauf', 'Alignment / text wrap'),
             fetch: (cb: any) => {
                 const fig = findOembed(editor);
                 const active = activePresetValue(fig, alignPresets);
@@ -855,11 +862,11 @@ const Plugin = (): void => {
         });
 
         // --- Seitenverhältnis-Menübutton ---
-        const ratioPresets = getPresets(editor, 'oembedratio_presets', DEFAULT_RATIO_PRESETS);
+        const ratioPresets = getPresets(editor, 'oembedratio_presets', DEFAULT_RATIO_PRESETS(editor));
         const ratioValues = ratioPresets.map((p) => p.value).filter(Boolean);
         editor.ui.registry.addMenuButton('for_oembed_ratio', {
             icon: 'crop',
-            tooltip: 'Seitenverhältnis',
+            tooltip: tr(editor, 'Seitenverhältnis', 'Aspect ratio'),
             fetch: (cb: any) => {
                 const fig = findOembed(editor);
                 const active = activePresetValue(fig, ratioPresets);
@@ -884,13 +891,13 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_oembed_edit', {
             icon: 'edit-block',
-            tooltip: 'URL bearbeiten',
+            tooltip: tr(editor, 'URL bearbeiten', 'Edit URL'),
             onAction: () => editor.execCommand('forOembedEdit')
         });
 
         editor.ui.registry.addButton('for_oembed_preview', {
             icon: 'preview',
-            tooltip: 'Video in neuem Tab öffnen',
+            tooltip: tr(editor, 'Video in neuem Tab öffnen', 'Open video in new tab'),
             onAction: () => {
                 const fig = findOembed(editor);
                 const url = fig?.getAttribute('data-for-oembed-url');
@@ -900,7 +907,7 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_oembed_remove', {
             icon: 'remove',
-            tooltip: 'Video entfernen',
+            tooltip: tr(editor, 'Video entfernen', 'Remove video'),
             onAction: () => {
                 const fig = findOembed(editor);
                 if (!fig) return;

@@ -1,6 +1,23 @@
 Changelog
 =========
 
+Version 8.21.0
+--------------
+
+### Sprache: alle Dialoge und Meldungen auch auf Englisch
+
+Alle eigenen Plugins richten sich jetzt nach der Sprache des Profils (Option `language`, sonst Sprache des Backends): bei `de*` Deutsch wie bisher, sonst Englisch. Bisher galt das nur für `for_images` und `for_linkoptions`.
+
+* **Editor-Plugins:** `for_video`, `for_oembed`, `for_a11y` (Regeln, Befunde, Schnellkorrekturen, Panel), `for_abbr`, `for_checklist`, `for_footnotes`, `for_htmlembed`, `for_markdown`, `for_toc`, `for_chars_symbols`, `mediapaste`, `snippets`, Telefonlink, Style-Sets und hierarchische Nummerierung – Dialoge, Schaltflächen, Kontextleisten, Auswahllisten (z. B. Ausrichtung, Breite, Seitenverhältnis), Tooltips, Menüeinträge, Hinweise und Fehlermeldungen.
+* **Neue Inhalte in englischen Profilen:** Standardtitel des Inhaltsverzeichnisses „Contents“, Untertitel-Spur „Subtitles“/`en`, Längenangabe der HTML-Einbettung „characters“. Bestehende Inhalte bleiben unverändert.
+* **Backend:** Profil-Assistent und Designer-Einstellungen (Gruppen, Hilfen, Voreinstellungen), Hinweise der Demo-Seite, Profil-Reparatur und CKEditor-5-Umwandlung kommen aus den Sprachdateien. Fehlende englische Schlüssel ergänzt.
+
+### Fixes
+
+* Neun Meldungen (Profil-Reparatur, Style-Set-Import und -Demo, CKEditor-5-Umwandlung) zeigten ein wörtliches `%s` statt des Werts (REDAXO erwartet `{0}`) – in allen Sprachen behoben.
+* Drei Sprachschlüssel, die im Code verwendet wurden, fehlten ganz.
+* Platzhalter der Farbzuordnung im Profil-Assistenten war fehlerhaft maskiert.
+
 Version 8.20.2
 --------------
 

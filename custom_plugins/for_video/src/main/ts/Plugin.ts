@@ -27,6 +27,19 @@ declare const tinymce: any;
 
 interface Preset { label: string; value: string; }
 
+/* ---------------- Sprache: Deutsch bei language de*, sonst Englisch ---------------- */
+
+/** Sprache des Editors (Option language), sonst die des Backends (<html lang>) */
+const isGerman = (editor: any): boolean =>
+    /^de/i.test(String(editor.options.get('language') || document.documentElement.lang || 'de'));
+
+/** Text je nach Editorsprache: deutsch oder englisch */
+const tr = (editor: any, de: string, en: string): string => (isGerman(editor) ? de : en);
+
+/** Standardwerte für neue Untertitel-Spuren (nur Vorgabe, bestehende Werte bleiben) */
+const defaultTrackLang = (editor: any): string => tr(editor, 'de', 'en');
+const defaultTrackLabel = (editor: any): string => tr(editor, 'Untertitel', 'Subtitles');
+
 interface VideoData {
     src: string;
     poster: string;
@@ -43,27 +56,27 @@ interface VideoData {
 
 const INTERNAL_CLASSES = ['for-video'];
 
-const DEFAULT_RATIO_PRESETS: Preset[] = [
-    { label: '16:9 (Querformat)', value: '' },
+const DEFAULT_RATIO_PRESETS = (editor: any): Preset[] => [
+    { label: tr(editor, '16:9 (Querformat)', '16:9 (landscape)'), value: '' },
     { label: '4:3',              value: 'for-video--ratio-4-3' },
-    { label: '1:1 (Quadrat)',    value: 'for-video--ratio-1-1' },
-    { label: '9:16 (Hochkant)',  value: 'for-video--ratio-9-16' },
+    { label: tr(editor, '1:1 (Quadrat)', '1:1 (square)'),    value: 'for-video--ratio-1-1' },
+    { label: tr(editor, '9:16 (Hochkant)', '9:16 (portrait)'),  value: 'for-video--ratio-9-16' },
     { label: '21:9 (Cinemascope)', value: 'for-video--ratio-21-9' }
 ];
 
-const DEFAULT_WIDTH_PRESETS: Preset[] = [
+const DEFAULT_WIDTH_PRESETS = (editor: any): Preset[] => [
     { label: 'Original', value: '' },
-    { label: 'Klein',    value: 'for-video--w-sm' },
-    { label: 'Mittel',   value: 'for-video--w-md' },
-    { label: 'Groß',     value: 'for-video--w-lg' },
-    { label: 'Volle Breite', value: 'for-video--w-full' }
+    { label: tr(editor, 'Klein', 'Small'),    value: 'for-video--w-sm' },
+    { label: tr(editor, 'Mittel', 'Medium'),   value: 'for-video--w-md' },
+    { label: tr(editor, 'Groß', 'Large'),     value: 'for-video--w-lg' },
+    { label: tr(editor, 'Volle Breite', 'Full width'), value: 'for-video--w-full' }
 ];
 
-const DEFAULT_ALIGN_PRESETS: Preset[] = [
-    { label: 'Keine',           value: '' },
-    { label: 'Links (Umlauf)',  value: 'for-video--align-left' },
-    { label: 'Zentriert',       value: 'for-video--align-center' },
-    { label: 'Rechts (Umlauf)', value: 'for-video--align-right' }
+const DEFAULT_ALIGN_PRESETS = (editor: any): Preset[] => [
+    { label: tr(editor, 'Keine', 'None'),           value: '' },
+    { label: tr(editor, 'Links (Umlauf)', 'Left (wrap text)'),  value: 'for-video--align-left' },
+    { label: tr(editor, 'Zentriert', 'Centered'),       value: 'for-video--align-center' },
+    { label: tr(editor, 'Rechts (Umlauf)', 'Right (wrap text)'), value: 'for-video--align-right' }
 ];
 
 function getPresets(editor: any, option: string, fallback: Preset[]): Preset[] {
@@ -123,7 +136,7 @@ function extractUserClasses(el: Element | null): string[] {
  * Parent-Dokument, weil die Mediapool-Auswahl per
  * `document.getElementById(id).value = …` schreibt.
  */
-function pickMediapoolFile(onSelect: (filename: string) => void, filter?: string): void {
+function pickMediapoolFile(editor: any, onSelect: (filename: string) => void, filter?: string): void {
     const bridge = (window as any).rex5MediaplaceBridge;
     if (bridge && bridge.isActive()) {
         bridge.pick(onSelect, filter ? { filter } : {});
@@ -140,7 +153,7 @@ function pickMediapoolFile(onSelect: (filename: string) => void, filter?: string
     const opener = typeof w.openMediaPool === 'function' ? w.openMediaPool : null;
     if (!opener) {
         input.remove();
-        w.alert('Mediapool-Funktion nicht verfügbar (openMediaPool).');
+        w.alert(tr(editor, 'Mediapool-Funktion nicht verfügbar (openMediaPool).', 'Media pool function not available (openMediaPool).'));
         return;
     }
     let popup: any = null;
@@ -174,7 +187,7 @@ function pickMediapoolFile(onSelect: (filename: string) => void, filter?: string
 /* ---------------- Preview + Save HTML ---------------- */
 
 /** Preview-Figure fürs Editor-DOM (Poster als img, contenteditable=false). */
-function buildPreviewHtml(data: VideoData, userClasses: string[] = []): string {
+function buildPreviewHtml(editor: any, data: VideoData, userClasses: string[] = []): string {
     const allClasses = ['media', 'for-video', ...userClasses].filter(Boolean).join(' ');
     const posterUrl = resolveMediaUrl(data.poster);
     const posterImg = posterUrl
@@ -203,10 +216,10 @@ function buildPreviewHtml(data: VideoData, userClasses: string[] = []): string {
             `<div class="for-video__toolbar" data-for-video-toolbar>` +
                 `<span class="for-video__badge">Video</span>` +
                 `<span class="for-video__url" title="${escapeAttr(data.src)}">${escapeAttr(fileLabel)}</span>` +
-                `<button type="button" class="for-video__btn for-video__btn--stop" data-for-video-stop title="Stoppen" aria-label="Stoppen">` +
+                `<button type="button" class="for-video__btn for-video__btn--stop" data-for-video-stop title="${escapeAttr(tr(editor, 'Stoppen', 'Stop'))}" aria-label="${escapeAttr(tr(editor, 'Stoppen', 'Stop'))}">` +
                     `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" ry="1.5" fill="currentColor"/></svg>` +
                 `</button>` +
-                `<button type="button" class="for-video__btn for-video__btn--handle" data-for-video-select title="Video auswählen" aria-label="Video auswählen">` +
+                `<button type="button" class="for-video__btn for-video__btn--handle" data-for-video-select title="${escapeAttr(tr(editor, 'Video auswählen', 'Select video'))}" aria-label="${escapeAttr(tr(editor, 'Video auswählen', 'Select video'))}">` +
                     `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 4h12v2H2zM2 10h12v2H2z" fill="currentColor"/></svg>` +
                 `</button>` +
             `</div>` +
@@ -221,7 +234,7 @@ function buildPreviewHtml(data: VideoData, userClasses: string[] = []): string {
 }
 
 /** Save-Format: echtes HTML5-<video>. User-Klassen bleiben erhalten. */
-function buildSaveHtml(data: VideoData, userClasses: string[] = []): string {
+function buildSaveHtml(editor: any, data: VideoData, userClasses: string[] = []): string {
     const cls = ['media', 'for-video', ...userClasses].filter(Boolean).join(' ');
     const src = resolveMediaUrl(data.src);
     const poster = data.poster ? resolveMediaUrl(data.poster) : '';
@@ -236,8 +249,8 @@ function buildSaveHtml(data: VideoData, userClasses: string[] = []): string {
     if (data.playsinline) attrs.push('playsinline');
     attrs.push('preload="metadata"');
     const trackSrc = data.trackSrc ? resolveMediaUrl(data.trackSrc) : '';
-    const trackLang = (data.trackLang || '').trim() || 'de';
-    const trackLabel = (data.trackLabel || '').trim() || 'Untertitel';
+    const trackLang = (data.trackLang || '').trim() || defaultTrackLang(editor);
+    const trackLabel = (data.trackLabel || '').trim() || defaultTrackLabel(editor);
     const trackHtml = trackSrc
         ? `<track kind="captions" src="${escapeAttr(trackSrc)}" srclang="${escapeAttr(trackLang)}" label="${escapeAttr(trackLabel)}">`
         : '';
@@ -256,7 +269,7 @@ function buildSaveHtml(data: VideoData, userClasses: string[] = []): string {
 
 /* ---------------- DOM-Parsing gespeicherter Daten ---------------- */
 
-function readVideoDataFromFigure(fig: Element): VideoData | null {
+function readVideoDataFromFigure(editor: any, fig: Element): VideoData | null {
     const vid = fig.querySelector('video') as HTMLVideoElement | null;
     if (vid) {
         const track = vid.querySelector('track[kind="captions"], track[kind="subtitles"], track') as HTMLTrackElement | null;
@@ -264,8 +277,8 @@ function readVideoDataFromFigure(fig: Element): VideoData | null {
             src: vid.getAttribute('src') || '',
             poster: vid.getAttribute('poster') || '',
             trackSrc: track?.getAttribute('src') || '',
-            trackLang: track?.getAttribute('srclang') || 'de',
-            trackLabel: track?.getAttribute('label') || 'Untertitel',
+            trackLang: track?.getAttribute('srclang') || defaultTrackLang(editor),
+            trackLabel: track?.getAttribute('label') || defaultTrackLabel(editor),
             controls: vid.hasAttribute('controls'),
             autoplay: vid.hasAttribute('autoplay'),
             loop: vid.hasAttribute('loop'),
@@ -280,8 +293,8 @@ function readVideoDataFromFigure(fig: Element): VideoData | null {
             src: fig.getAttribute('data-for-video-src') || '',
             poster: fig.getAttribute('data-for-video-poster') || '',
             trackSrc: fig.getAttribute('data-for-video-track-src') || '',
-            trackLang: fig.getAttribute('data-for-video-track-lang') || 'de',
-            trackLabel: fig.getAttribute('data-for-video-track-label') || 'Untertitel',
+            trackLang: fig.getAttribute('data-for-video-track-lang') || defaultTrackLang(editor),
+            trackLabel: fig.getAttribute('data-for-video-track-label') || defaultTrackLabel(editor),
             controls: fig.getAttribute('data-for-video-controls') === '1',
             autoplay: fig.getAttribute('data-for-video-autoplay') === '1',
             loop: fig.getAttribute('data-for-video-loop') === '1',
@@ -299,7 +312,7 @@ function readVideoDataFromFigure(fig: Element): VideoData | null {
  * Wandelt <figure class="media for-video"><video …></video></figure>
  * im Editor-DOM in Preview-Figures um.
  */
-function expandVideosInEditor(root: Element): void {
+function expandVideosInEditor(editor: any, root: Element): void {
     const figures = Array.from(root.querySelectorAll('figure.for-video, figure.media'));
     figures.forEach((fig) => {
         const vid = fig.querySelector('video');
@@ -307,11 +320,11 @@ function expandVideosInEditor(root: Element): void {
         // Schon expandiert?
         if (fig.hasAttribute('data-for-video-src') && fig.querySelector('.for-video__ratio')) return;
 
-        const data = readVideoDataFromFigure(fig);
+        const data = readVideoDataFromFigure(editor, fig);
         if (!data || !data.src) return;
         const userClasses = extractUserClasses(fig);
         const placeholder = document.createElement('div');
-        placeholder.innerHTML = buildPreviewHtml(data, userClasses);
+        placeholder.innerHTML = buildPreviewHtml(editor, data, userClasses);
         const newFig = placeholder.firstElementChild as HTMLElement | null;
         if (!newFig) return;
         fig.parentNode?.replaceChild(newFig, fig);
@@ -322,17 +335,17 @@ function expandVideosInEditor(root: Element): void {
  * Wandelt die Preview-Figures im HTML-String in das Save-Format zurück.
  * Wird in GetContent verwendet.
  */
-function collapsePreviewsInHtml(html: string): string {
+function collapsePreviewsInHtml(editor: any, html: string): string {
     if (!html) return html;
     const box = document.createElement('div');
     box.innerHTML = html;
     const figures = Array.from(box.querySelectorAll('figure.for-video, figure[data-for-video-src]'));
     figures.forEach((fig) => {
-        const data = readVideoDataFromFigure(fig);
+        const data = readVideoDataFromFigure(editor, fig);
         if (!data || !data.src) return;
         const userClasses = extractUserClasses(fig);
         const placeholder = document.createElement('div');
-        placeholder.innerHTML = buildSaveHtml(data, userClasses);
+        placeholder.innerHTML = buildSaveHtml(editor, data, userClasses);
         const saved = placeholder.firstElementChild;
         if (!saved) return;
         fig.parentNode?.replaceChild(saved, fig);
@@ -343,7 +356,7 @@ function collapsePreviewsInHtml(html: string): string {
 /* ---------------- Click-to-Play ---------------- */
 
 function activateVideoInFigure(editor: any, figure: HTMLElement): void {
-    const data = readVideoDataFromFigure(figure);
+    const data = readVideoDataFromFigure(editor, figure);
     if (!data || !data.src) return;
     const ratio = figure.querySelector('.for-video__ratio') as HTMLElement | null;
     if (!ratio) return;
@@ -360,8 +373,8 @@ function activateVideoInFigure(editor: any, figure: HTMLElement): void {
         const track = document.createElement('track');
         track.kind = 'captions';
         track.src = resolveMediaUrl(data.trackSrc);
-        track.srclang = (data.trackLang || '').trim() || 'de';
-        track.label = (data.trackLabel || '').trim() || 'Untertitel';
+        track.srclang = (data.trackLang || '').trim() || defaultTrackLang(editor);
+        track.label = (data.trackLabel || '').trim() || defaultTrackLabel(editor);
         vid.appendChild(track);
     }
     vid.setAttribute('preload', 'metadata');
@@ -378,11 +391,11 @@ function activateVideoInFigure(editor: any, figure: HTMLElement): void {
 }
 
 function deactivateVideoInFigure(editor: any, figure: HTMLElement): void {
-    const data = readVideoDataFromFigure(figure);
+    const data = readVideoDataFromFigure(editor, figure);
     if (!data) return;
     const userClasses = extractUserClasses(figure);
     const placeholder = document.createElement('div');
-    placeholder.innerHTML = buildPreviewHtml(data, userClasses);
+    placeholder.innerHTML = buildPreviewHtml(editor, data, userClasses);
     const fresh = placeholder.firstElementChild as HTMLElement | null;
     if (!fresh) return;
     figure.parentNode?.replaceChild(fresh, figure);
@@ -411,50 +424,50 @@ function activePresetValue(figure: HTMLElement | null, presets: Preset[]): strin
 
 function openDialog(editor: any, initial: VideoData | null, onSubmit: (data: VideoData) => void): void {
     const data: VideoData = initial ? { ...initial } : {
-        src: '', poster: '', trackSrc: '', trackLang: 'de', trackLabel: 'Untertitel',
+        src: '', poster: '', trackSrc: '', trackLang: defaultTrackLang(editor), trackLabel: defaultTrackLabel(editor),
         controls: true, autoplay: false, loop: false, muted: false, playsinline: true, decorative: false
     };
 
     const body = {
         type: 'panel',
         items: [
-            { type: 'input',   name: 'src',     label: 'Video-Datei (Mediapool)', placeholder: 'z.B. movie.mp4' },
-            { type: 'button',  name: 'pickSrc', text: 'Aus Mediapool wählen…', icon: 'browse' },
-            { type: 'input',   name: 'poster',  label: 'Poster-Bild (optional)', placeholder: 'z.B. poster.jpg' },
-            { type: 'button',  name: 'pickPoster', text: 'Poster aus Mediapool wählen…', icon: 'browse' },
-            { type: 'input',   name: 'trackSrc', label: 'Untertitel-Datei (VTT, optional)', placeholder: 'z.B. movie.de.vtt' },
-            { type: 'button',  name: 'pickTrack', text: 'VTT aus Mediapool wählen…', icon: 'browse' },
-            { type: 'input',   name: 'trackLang', label: 'Untertitel-Sprache (srclang)', placeholder: 'z.B. de' },
-            { type: 'input',   name: 'trackLabel', label: 'Untertitel-Label', placeholder: 'z.B. Deutsch' },
-            { type: 'checkbox', name: 'controls', label: 'Controls anzeigen' },
-            { type: 'checkbox', name: 'autoplay', label: 'Autoplay (setzt muted)' },
-            { type: 'checkbox', name: 'loop',     label: 'Loop (Endlosschleife)' },
-            { type: 'checkbox', name: 'muted',    label: 'Stumm (muted)' },
-            { type: 'checkbox', name: 'playsinline', label: 'Inline abspielen (iOS, playsinline)' },
-            { type: 'checkbox', name: 'decorative', label: 'Dekorativ / Inhalt ist an anderer Stelle beschrieben' }
+            { type: 'input',   name: 'src',     label: tr(editor, 'Video-Datei (Mediapool)', 'Video file (media pool)'), placeholder: tr(editor, 'z.B. movie.mp4', 'e.g. movie.mp4') },
+            { type: 'button',  name: 'pickSrc', text: tr(editor, 'Aus Mediapool wählen…', 'Choose from media pool…'), icon: 'browse' },
+            { type: 'input',   name: 'poster',  label: tr(editor, 'Poster-Bild (optional)', 'Poster image (optional)'), placeholder: tr(editor, 'z.B. poster.jpg', 'e.g. poster.jpg') },
+            { type: 'button',  name: 'pickPoster', text: tr(editor, 'Poster aus Mediapool wählen…', 'Choose poster from media pool…'), icon: 'browse' },
+            { type: 'input',   name: 'trackSrc', label: tr(editor, 'Untertitel-Datei (VTT, optional)', 'Subtitle file (VTT, optional)'), placeholder: tr(editor, 'z.B. movie.de.vtt', 'e.g. movie.en.vtt') },
+            { type: 'button',  name: 'pickTrack', text: tr(editor, 'VTT aus Mediapool wählen…', 'Choose VTT from media pool…'), icon: 'browse' },
+            { type: 'input',   name: 'trackLang', label: tr(editor, 'Untertitel-Sprache (srclang)', 'Subtitle language (srclang)'), placeholder: tr(editor, 'z.B. de', 'e.g. en') },
+            { type: 'input',   name: 'trackLabel', label: tr(editor, 'Untertitel-Label', 'Subtitle label'), placeholder: tr(editor, 'z.B. Deutsch', 'e.g. English') },
+            { type: 'checkbox', name: 'controls', label: tr(editor, 'Controls anzeigen', 'Show controls') },
+            { type: 'checkbox', name: 'autoplay', label: tr(editor, 'Autoplay (setzt muted)', 'Autoplay (sets muted)') },
+            { type: 'checkbox', name: 'loop',     label: tr(editor, 'Loop (Endlosschleife)', 'Loop') },
+            { type: 'checkbox', name: 'muted',    label: tr(editor, 'Stumm (muted)', 'Muted') },
+            { type: 'checkbox', name: 'playsinline', label: tr(editor, 'Inline abspielen (iOS, playsinline)', 'Play inline (iOS, playsinline)') },
+            { type: 'checkbox', name: 'decorative', label: tr(editor, 'Dekorativ / Inhalt ist an anderer Stelle beschrieben', 'Decorative / content is described elsewhere') }
         ]
     };
 
     const dlg = editor.windowManager.open({
-        title: initial ? 'Video bearbeiten' : 'Video einfügen',
+        title: initial ? tr(editor, 'Video bearbeiten', 'Edit video') : tr(editor, 'Video einfügen', 'Insert video'),
         size: 'normal',
         body,
         buttons: [
-            { type: 'cancel', text: 'Abbrechen' },
-            { type: 'submit', text: initial ? 'Übernehmen' : 'Einfügen', primary: true }
+            { type: 'cancel', text: tr(editor, 'Abbrechen', 'Cancel') },
+            { type: 'submit', text: initial ? tr(editor, 'Übernehmen', 'Apply') : tr(editor, 'Einfügen', 'Insert'), primary: true }
         ],
         initialData: data,
         onAction: (api: any, details: any) => {
             if (details.name === 'pickSrc') {
-                pickMediapoolFile((filename) => {
+                pickMediapoolFile(editor, (filename) => {
                     api.setData({ src: filename });
                 }, 'videos');
             } else if (details.name === 'pickPoster') {
-                pickMediapoolFile((filename) => {
+                pickMediapoolFile(editor, (filename) => {
                     api.setData({ poster: filename });
                 }, 'images');
             } else if (details.name === 'pickTrack') {
-                pickMediapoolFile((filename) => {
+                pickMediapoolFile(editor, (filename) => {
                     api.setData({ trackSrc: filename });
                 });
             }
@@ -462,7 +475,7 @@ function openDialog(editor: any, initial: VideoData | null, onSubmit: (data: Vid
         onSubmit: (api: any) => {
             const formData = api.getData() as VideoData;
             if (!formData.src) {
-                editor.windowManager.alert('Bitte eine Video-Datei auswählen.');
+                editor.windowManager.alert(tr(editor, 'Bitte eine Video-Datei auswählen.', 'Please select a video file.'));
                 return;
             }
             api.close();
@@ -473,7 +486,7 @@ function openDialog(editor: any, initial: VideoData | null, onSubmit: (data: Vid
 
 function insertVideo(editor: any, data: VideoData): void {
     editor.undoManager.transact(() => {
-        editor.insertContent(buildPreviewHtml(data));
+        editor.insertContent(buildPreviewHtml(editor, data));
     });
     editor.nodeChanged();
 }
@@ -481,7 +494,7 @@ function insertVideo(editor: any, data: VideoData): void {
 function editVideo(editor: any, figure: HTMLElement, data: VideoData): void {
     const userClasses = extractUserClasses(figure);
     const placeholder = document.createElement('div');
-    placeholder.innerHTML = buildPreviewHtml(data, userClasses);
+    placeholder.innerHTML = buildPreviewHtml(editor, data, userClasses);
     const fresh = placeholder.firstElementChild as HTMLElement | null;
     if (!fresh) return;
     editor.undoManager.transact(() => {
@@ -668,18 +681,18 @@ const Plugin = (): void => {
         editor.on('init', () => {
             editor.dom.addStyle(EDITOR_CSS);
             const body = editor.getBody();
-            if (body) expandVideosInEditor(body);
+            if (body) expandVideosInEditor(editor, body);
         });
 
         // Wenn Content nachträglich gesetzt wird: expandieren
         editor.on('SetContent', () => {
             const body = editor.getBody();
-            if (body) expandVideosInEditor(body);
+            if (body) expandVideosInEditor(editor, body);
         });
 
         // Beim Speichern: Preview → Save-Format
         editor.on('GetContent', (e: any) => {
-            e.content = collapsePreviewsInHtml(e.content);
+            e.content = collapsePreviewsInHtml(editor, e.content);
         });
 
         // Zweite Sicherung: DOM-Tree-Hook vor Serialisierung
@@ -696,8 +709,8 @@ const Plugin = (): void => {
                     src: fig.attr('data-for-video-src') || '',
                     poster: fig.attr('data-for-video-poster') || '',
                     trackSrc: fig.attr('data-for-video-track-src') || '',
-                    trackLang: fig.attr('data-for-video-track-lang') || 'de',
-                    trackLabel: fig.attr('data-for-video-track-label') || 'Untertitel',
+                    trackLang: fig.attr('data-for-video-track-lang') || defaultTrackLang(editor),
+                    trackLabel: fig.attr('data-for-video-track-label') || defaultTrackLabel(editor),
                     controls: fig.attr('data-for-video-controls') === '1',
                     autoplay: fig.attr('data-for-video-autoplay') === '1',
                     loop: fig.attr('data-for-video-loop') === '1',
@@ -711,7 +724,7 @@ const Plugin = (): void => {
                     c && c !== 'media' && INTERNAL_CLASSES.indexOf(c) === -1
                 );
 
-                const html = buildSaveHtml(data, userClasses);
+                const html = buildSaveHtml(editor, data, userClasses);
                 const fragment = (tinymce.html as any).DomParser
                     ? new (tinymce.html as any).DomParser({ validate: false }).parse(html)
                     : null;
@@ -801,7 +814,7 @@ const Plugin = (): void => {
             const fig = (e.target as HTMLElement).closest('figure.for-video') as HTMLElement | null;
             if (!fig) return;
             if (fig.getAttribute('data-for-video-active') === '1') return;
-            const data = readVideoDataFromFigure(fig);
+            const data = readVideoDataFromFigure(editor, fig);
             if (!data) return;
             e.preventDefault();
             openDialog(editor, data, (newData) => editVideo(editor, fig, newData));
@@ -815,7 +828,7 @@ const Plugin = (): void => {
             const node = editor.selection.getNode();
             const fig = (node as HTMLElement).closest('figure.for-video') as HTMLElement | null;
             if (!fig) return;
-            const data = readVideoDataFromFigure(fig);
+            const data = readVideoDataFromFigure(editor, fig);
             if (!data) return;
             openDialog(editor, data, (newData) => editVideo(editor, fig, newData));
         });
@@ -827,20 +840,20 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_video', {
             icon: 'for-video-icon',
-            tooltip: 'Lokales Video einfügen',
+            tooltip: tr(editor, 'Lokales Video einfügen', 'Insert local video'),
             onAction: () => editor.execCommand('forVideoInsert')
         });
 
         editor.ui.registry.addMenuItem('for_video', {
             icon: 'for-video-icon',
-            text: 'Lokales Video…',
+            text: tr(editor, 'Lokales Video…', 'Local video…'),
             onAction: () => editor.execCommand('forVideoInsert')
         });
 
         // --- Context-Toolbar (Preset-Menüs + Edit / Remove) ---
-        const widthPresets  = getPresets(editor, 'videowidth_presets', DEFAULT_WIDTH_PRESETS);
-        const alignPresets  = getPresets(editor, 'videoalign_presets', DEFAULT_ALIGN_PRESETS);
-        const ratioPresets  = getPresets(editor, 'videoratio_presets', DEFAULT_RATIO_PRESETS);
+        const widthPresets  = getPresets(editor, 'videowidth_presets', DEFAULT_WIDTH_PRESETS(editor));
+        const alignPresets  = getPresets(editor, 'videoalign_presets', DEFAULT_ALIGN_PRESETS(editor));
+        const ratioPresets  = getPresets(editor, 'videoratio_presets', DEFAULT_RATIO_PRESETS(editor));
         const widthValues = widthPresets.map((p) => p.value).filter(Boolean);
         const alignValues = alignPresets.map((p) => p.value).filter(Boolean);
         const ratioValues = ratioPresets.map((p) => p.value).filter(Boolean);
@@ -852,7 +865,7 @@ const Plugin = (): void => {
 
         editor.ui.registry.addMenuButton('for_video_width', {
             icon: 'resize',
-            tooltip: 'Breite',
+            tooltip: tr(editor, 'Breite', 'Width'),
             fetch: (cb: any) => {
                 const fig = currentFigure();
                 const active = activePresetValue(fig, widthPresets);
@@ -869,7 +882,7 @@ const Plugin = (): void => {
 
         editor.ui.registry.addMenuButton('for_video_align', {
             icon: 'align-left',
-            tooltip: 'Ausrichtung',
+            tooltip: tr(editor, 'Ausrichtung', 'Alignment'),
             fetch: (cb: any) => {
                 const fig = currentFigure();
                 const active = activePresetValue(fig, alignPresets);
@@ -886,7 +899,7 @@ const Plugin = (): void => {
 
         editor.ui.registry.addMenuButton('for_video_ratio', {
             icon: 'crop',
-            tooltip: 'Seitenverhältnis',
+            tooltip: tr(editor, 'Seitenverhältnis', 'Aspect ratio'),
             fetch: (cb: any) => {
                 const fig = currentFigure();
                 const active = activePresetValue(fig, ratioPresets);
@@ -903,13 +916,13 @@ const Plugin = (): void => {
 
         editor.ui.registry.addButton('for_video_edit', {
             icon: 'edit-block',
-            tooltip: 'Video bearbeiten',
+            tooltip: tr(editor, 'Video bearbeiten', 'Edit video'),
             onAction: () => editor.execCommand('forVideoEdit')
         });
 
         editor.ui.registry.addButton('for_video_remove', {
             icon: 'remove',
-            tooltip: 'Video entfernen',
+            tooltip: tr(editor, 'Video entfernen', 'Remove video'),
             onAction: () => {
                 const fig = currentFigure();
                 if (!fig) return;

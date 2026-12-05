@@ -108,10 +108,10 @@ $profiles = TinyMceDatabaseHandler::getAllProfiles() ?: [];
 // action buttons (repair all)
 $content = '<p>' . rex_i18n::msg('tinymce_migration_description') . '</p>';
 $content .= '<ul>';
-$content .= '<li>license_key wird ergänzt, falls er fehlt</li>';
-$content .= '<li>veraltete template-Plugin-Einträge werden entfernt</li>';
-$content .= '<li>relative external_plugins-Pfade werden auf absolute /assets-Pfade normalisiert</li>';
-$content .= '<li>content_css-Fallback "light" wird auf "default" korrigiert</li>';
+$content .= '<li>' . rex_i18n::msg('tinymce_migration_fix_license_key') . '</li>';
+$content .= '<li>' . rex_i18n::msg('tinymce_migration_fix_template_plugin') . '</li>';
+$content .= '<li>' . rex_i18n::msg('tinymce_migration_fix_external_plugins') . '</li>';
+$content .= '<li>' . rex_i18n::msg('tinymce_migration_fix_content_css') . '</li>';
 $content .= '</ul>';
 $content .= '<form action="' . rex_url::currentBackendPage() . '" method="post" style="margin-bottom:10px">';
 $content .= $csrfToken->getHiddenField();
