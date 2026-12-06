@@ -16,6 +16,7 @@ Das AddOn ist mehr als nur ein Editor-Wrapper. Es bündelt einen Editor, eine Pr
 | oEmbed (YouTube/Vimeo, CKE5-Save-Format `<figure class="media"><oembed>`) | `for_oembed` |
 | Inhaltsverzeichnis (Live-Sync) | `for_toc` |
 | Fußnoten | `for_footnote` |
+| Zeitleisten, Programme/Agenda, Prozessschritte | `for_timeline` |
 | Task-/Todo-Listen mit CKE5-Import | `for_checklist` |
 | Accessibility-Checker (on demand) | `for_a11y` |
 | Markdown-Import | `for_markdown` |

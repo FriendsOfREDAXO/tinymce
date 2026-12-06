@@ -1,6 +1,21 @@
 Changelog
 =========
 
+Version 8.22.0
+--------------
+
+### Neues Plugin: `for_timeline` – Zeitleisten und Veranstaltungsabläufe
+
+Zeitleisten, Meilensteine, Prozessschritte und Programme (Agenda) als normales, im Editor bearbeitbares HTML – statt Layout-Tabellen, die auf Telefonen zu breit werden und von Screenreadern als Datentabelle vorgelesen werden.
+
+* **Varianten:** Zeitleiste vertikal, wechselseitig (links/rechts einer Mittellinie), Programm/Ablauf (Zeitspalte links), Schritte horizontal, kompakte Liste. Wechselseitig und horizontal werden unter 768 px vertikal, das Programm unter 640 px einspaltig.
+* **Einfügen per Dialog:** Variante wählen, Einträge zeilenweise als `Zeit | Titel | Text` (Beispiel passend zur Variante), `!` am Zeilenanfang hebt einen Eintrag hervor (z. B. Pause).
+* **Kontextleiste im Eintrag:** Darstellung wechseln, Eintrag davor/danach, nach oben/unten, hervorheben, löschen, Zeitleiste auflösen (Text bleibt als Absätze).
+* **Enter im Eintrag:** neuer Absatz im selben Eintrag (statt den Listeneintrag zu teilen), Enter in einem leeren letzten Absatz legt einen neuen Eintrag an; Umschalt+Enter bleibt ein Zeilenumbruch.
+* **Format:** `<ol class="for-timeline for-timeline--agenda"><li class="for-timeline__item"><p class="for-timeline__time">…</p><p class="for-timeline__title">…</p><p>…</p></li></ol>` – semantische Liste, Inhalte frei formatierbar (Links, Fußnoten, Abkürzungen).
+* **CSS:** `assets/css/for_timeline.css` für Frontend und Editor (wird im Editor automatisch geladen; Option `for_timeline_css: false` oder eigene Adresse). Farben und Maße über CSS-Variablen (`--for-timeline-accent`, `--for-timeline-line`, `--for-timeline-time-width` …), keine Abhängigkeit von UIkit/Bootstrap.
+* Deutsch und Englisch nach Profilsprache wie die übrigen Plugins.
+
 Version 8.21.0
 --------------
 

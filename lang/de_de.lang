@@ -635,6 +635,7 @@ tinymce_menu_item_for_chars_symbols = Zeichen, Symbole & Emoji
 tinymce_menu_item_for_chars_symbols_invisibles = Unsichtbare Zeichen anzeigen
 tinymce_menu_item_for_abbr = Abkürzung (abbr)
 tinymce_menu_item_for_linkoptions = Link-Eigenschaften
+tinymce_menu_item_for_timeline = Zeitleiste / Ablauf
 tinymce_menu_item_phonelink = Telefonlink
 
 # Profile, Profil-Fixer, Style-Sets

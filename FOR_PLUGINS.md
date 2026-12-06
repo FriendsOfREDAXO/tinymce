@@ -11,7 +11,7 @@ Im **Profil-Assistenten** erscheinen alle Plugins dieses AddOns mit einem farbig
 | Gruppe | Plugins |
 | --- | --- |
 | Medien & Einbettung | `for_images`, `for_oembed`, `for_video`, `mediapaste` |
-| Struktur & Navigation | `for_toc`, `for_footnote` |
+| Struktur & Navigation | `for_toc`, `for_footnote`, `for_timeline` |
 | Listen, Embeds & Content | `for_checklist`, `for_checklist_feature`, `for_htmlembed`, `for_markdown` |
 | Sprache & Typografie | `for_chars_symbols`, `for_abbr`, `quote`, `phonelink` |
 | Barrierefreiheit | `for_a11y` |
@@ -27,6 +27,7 @@ Im **Profil-Assistenten** erscheinen alle Plugins dieses AddOns mit einem farbig
 | `for_checklist` / `_feature` | Todo-Listen bzw. Feature-Listen, CKE5-Import (`ul.todo-list`) | `for_checklist`, `for_checklist_feature` |
 | `for_footnote` | Fußnoten mit Auto-Nummerierung & bidirektionalen Links | `for_footnote_insert`, `for_footnote_update` |
 | `for_toc` | Live-Inhaltsverzeichnis aus den Headings | `for_toc_insert`, `for_toc_update` |
+| `for_timeline` | Zeitleisten, Programme/Abläufe, Prozessschritte (5 Varianten) | `for_timeline`, Kontextleiste |
 | `for_a11y` | Accessibility-Checker on demand mit Quickfix-Buttons | `for_a11y` |
 | `for_markdown` | Markdown → HTML per Dialog (markdown-it 14, GFM, Tasklisten) | `for_markdown_paste` |
 | `for_chars_symbols` | Zeichen + Emoji + Typografie als Panel, optionales Autoreplace | `for_chars_symbols`, `for_chars_symbols_invisibles` |
@@ -256,6 +257,55 @@ Bilder per Drag & Drop, Copy-Image im Browser oder Screenshot-Clipboard landen d
 | `--for-toc-number-suffix` | Zeichen nach der Nummer |
 | `--for-toc-number-color`, `--for-toc-number-font-weight` | Styling der Nummern |
 | `--for-toc-sticky-top`, `--for-toc-sticky-max-height` | für `.for-toc--sticky` |
+
+---
+
+### `for_timeline` – Zeitleisten und Veranstaltungsabläufe
+
+Für Geschichte und Meilensteine, Prozessschritte und das Programm einer Veranstaltung – statt Layout-Tabellen.
+
+- **Toolbar/Menü:** `for_timeline` (Einfügen bzw. im Eintrag: Darstellung ändern)
+- **Kontextleiste** im Eintrag: `for_timeline_variant` (Darstellung), `for_timeline_add_before`, `for_timeline_add_after`, `for_timeline_up`, `for_timeline_down`, `for_timeline_highlight`, `for_timeline_remove_item`, `for_timeline_remove` (auflösen, Text bleibt)
+- **Commands:** `forTimelineInsert`, `forTimelineVariant` (Wert: `vertical`, `alternating`, `agenda`, `horizontal`, `compact`)
+- **Dialog:** Einträge zeilenweise `Zeit | Titel | Text`; `!` am Zeilenanfang = hervorgehoben
+- **Enter** im Eintrag: neuer Absatz im Eintrag; Enter im leeren letzten Absatz: neuer Eintrag
+
+| Variante | Klasse | Verhalten |
+| --- | --- | --- |
+| Zeitleiste vertikal | `for-timeline--vertical` | Punkte an einer Linie links |
+| Wechselseitig | `for-timeline--alternating` | links/rechts einer Mittellinie, unter 768 px vertikal |
+| Programm / Ablauf | `for-timeline--agenda` | Zeitspalte + Inhalt, Trennlinien, unter 640 px einspaltig |
+| Schritte horizontal | `for-timeline--horizontal` | nebeneinander (scrollbar), unter 768 px vertikal |
+| Kompakt | `for-timeline--compact` | kleine Punkte, Zeit und Titel in einer Zeile |
+
+**HTML-Ausgabe:**
+
+```html
+<ol class="for-timeline for-timeline--agenda">
+  <li class="for-timeline__item">
+    <p class="for-timeline__time">09:30</p>
+    <p class="for-timeline__title">Begrüßung</p>
+    <p>Eröffnung durch die Veranstalter</p>
+  </li>
+  <li class="for-timeline__item for-timeline__item--highlight">…</li>
+</ol>
+```
+
+**Frontend-CSS:** `assets/css/for_timeline.css` (im Editor automatisch geladen; `for_timeline_css: false` schaltet das ab, ein String setzt eine eigene Adresse).
+
+```php
+echo '<link rel="stylesheet" href="' . rex_addon::get('tinymce')->getAssetsUrl('css/for_timeline.css') . '">';
+```
+
+| Variable | Zweck |
+| --- | --- |
+| `--for-timeline-accent` | Punkte, Zeit (Standard für `--for-timeline-time-color`) |
+| `--for-timeline-line`, `--for-timeline-line-width` | Linie |
+| `--for-timeline-dot-size`, `--for-timeline-dot-bg` | Punkte |
+| `--for-timeline-gap`, `--for-timeline-indent` | Abstände |
+| `--for-timeline-time-width` | Breite der Zeitspalte (Programm) |
+| `--for-timeline-highlight-bg`, `--for-timeline-divider` | Hervorhebung, Trennlinien (Programm) |
+| `--for-timeline-step-width` | Mindestbreite eines Schritts (horizontal) |
 
 ---
 

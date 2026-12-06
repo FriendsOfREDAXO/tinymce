@@ -1,0 +1,17 @@
+{
+  "name": "for_timeline",
+  "version": "1.0.0",
+  "description": "Timelines and event schedules for TinyMCE (FriendsOfREDAXO, free & open-source)",
+  "scripts": {
+    "build": "node build.js && pnpm build-copy",
+    "build-copy": "mkdir -p ../../assets/scripts/tinymce/plugins/ && cp -r dist/for_timeline/ ../../assets/scripts/tinymce/plugins/for_timeline/"
+  },
+  "keywords": ["tinymce", "timeline", "agenda", "redaxo"],
+  "author": "FriendsOfREDAXO",
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "tinymce": "^8.2.2",
+    "tslib": "^2.0.0",
+    "typescript": "^4.0.0"
+  }
+}

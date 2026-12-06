@@ -31,6 +31,7 @@ if (rex::isBackend() && is_object(rex::getUser())) {
         'for_chars_symbols' => ['for_chars_symbols/plugin.min.js', ['for_chars_symbols']],
         'for_abbr' => ['for_abbr/plugin.min.js', ['for_abbr']],
         'for_linkoptions' => ['for_linkoptions/plugin.min.js', ['for_linkoptions']],
+        'for_timeline' => ['for_timeline/plugin.min.js', ['for_timeline', 'for_timeline_variant', 'for_timeline_add_before', 'for_timeline_add_after', 'for_timeline_up', 'for_timeline_down', 'for_timeline_highlight', 'for_timeline_remove_item', 'for_timeline_remove']],
         'for_images' => [
             'for_images/plugin.min.js',
             ['imagewidthdialog', 'imagewidth', 'for_imagealignleft', 'for_imagealigncenter', 'for_imagealignright', 'for_imagealignnone', 'imageeffect', 'imagealt', 'imagecaption', 'imageshowpool', 'imageswappool'],

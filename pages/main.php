@@ -40,6 +40,7 @@ $demoHtml = <<<'HTML'
     <tr><td><code>for_htmlembed</code></td><td>Sichere HTML-Snippets einbetten</td></tr>
     <tr><td><code>for_checklist</code> / <code>for_checklist_feature</code></td><td>Task- und Feature-Listen</td></tr>
     <tr><td><code>for_footnote</code></td><td>Fußnoten mit Live-Sync und Rück-Verweisen</td></tr>
+    <tr><td><code>for_timeline</code></td><td>Zeitleisten, Programme/Abläufe und Prozessschritte in fünf Varianten – statt Layout-Tabellen</td></tr>
     <tr><td><code>for_toc</code></td><td>Inhaltsverzeichnis mit Live-Sync (siehe oben ↑)</td></tr>
     <tr><td><code>for_a11y</code></td><td>Accessibility-Checker on demand (WCAG-nah)</td></tr>
     <tr><td><code>for_rootstrip</code></td><td>Entfernt beim Speichern automatisch den TinyMCE-Root-Wrapper</td></tr>
