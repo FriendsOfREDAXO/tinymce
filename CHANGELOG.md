@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Version 8.22.1
+--------------
+
+### Fixes
+
+* **Update-Log:** Nach einem Update stand im Systemlog die alte Version („TinyMCE addon updated to v8.20.1“ beim Update auf 8.22.0), weil `$this->getVersion()` in der `update.php` noch die installierte Version liefert. Jetzt: „updated from v8.20.1 to v8.22.1“, die neue Version kommt aus der `package.yml` des neuen Pakets.
+
 Version 8.22.0
 --------------
 
