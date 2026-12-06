@@ -143,8 +143,10 @@ try {
     \rex_logger::logException($e);
 }
 
-// Log update completion
-rex_logger::factory()->log('info', 'TinyMCE addon updated to v' . $this->getVersion());
+// Log update completion. While update.php runs, $this->getVersion() still returns the
+// installed (old) version; the new one is in the package.yml next to this file.
+$newVersion = (string) (rex_file::getConfig(__DIR__ . '/package.yml')['version'] ?? $this->getVersion());
+rex_logger::factory()->log('info', 'TinyMCE addon updated from v' . $oldVersion . ' to v' . $newVersion);
 
 
 
