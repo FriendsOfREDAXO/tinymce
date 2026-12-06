@@ -474,6 +474,7 @@ class Assets
                     'for_chars_symbols_invisibles' => \rex_i18n::rawMsg('tinymce_menu_item_for_chars_symbols_invisibles'),
                     'for_abbr'             => \rex_i18n::rawMsg('tinymce_menu_item_for_abbr'),
                     'for_linkoptions'      => \rex_i18n::rawMsg('tinymce_menu_item_for_linkoptions'),
+                    'for_timeline'         => \rex_i18n::rawMsg('tinymce_menu_item_for_timeline'),
                     'phonelink'            => \rex_i18n::rawMsg('tinymce_menu_item_phonelink'),
                 ],
                 'external_plugins' => [],
