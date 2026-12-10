@@ -1566,8 +1566,44 @@ function tiny_init(container) {
         tinymce.init(options).then(function(editors) {
             for(let i in editors) {
                 $(editors[i].targetElm).addClass('mce-initialized');
+                watchEditorWidth(editors[i]);
             }
         });
+    });
+}
+
+/**
+ * Wird ein Editor in einem ausgeblendeten Bereich gestartet (zugeklappter Repeater-Eintrag, Reiter,
+ * Bedingungsfeld), misst TinyMCE die Breite 0 und legt alle Werkzeuge ins „…“-Menü. Neu angeordnet wird
+ * nur bei Größenänderungen des Fensters, und nicht jeder Browser meldet das Einblenden (Safari).
+ * Deshalb bei jeder Breitenänderung des Editors nachhelfen.
+ */
+function watchEditorWidth(editor) {
+    if (typeof ResizeObserver === 'undefined' || !editor || editor.inline) {
+        return;
+    }
+    let container = editor.getContainer();
+    if (!container) {
+        return;
+    }
+    let lastWidth = container.offsetWidth;
+    let frame = 0;
+    let observer = new ResizeObserver(function () {
+        let width = container.offsetWidth;
+        if (width === lastWidth || 0 === width) {
+            return;
+        }
+        lastWidth = width;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(function () {
+            if (!editor.removed) {
+                editor.dispatch('ResizeEditor');
+            }
+        });
+    });
+    observer.observe(container);
+    editor.on('remove', function () {
+        observer.disconnect();
     });
 }
 
