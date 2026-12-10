@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Version 8.22.2
+--------------
+
+### Fixes
+
+* **Werkzeugleiste in eingeblendeten Bereichen:** Startet ein Editor in einem ausgeblendeten Bereich (zugeklappter Repeater-Eintrag, Reiter, Bedingungsfeld), lagen nach dem Einblenden alle Werkzeuge im „…“-Menü – vor allem in Safari, das die Größenänderung nicht meldet. Erst ein Verändern der Fenstergröße half. Der Editor ordnet die Leiste jetzt selbst neu, sobald sich seine Breite ändert.
+
 Version 8.22.1
 --------------
 
