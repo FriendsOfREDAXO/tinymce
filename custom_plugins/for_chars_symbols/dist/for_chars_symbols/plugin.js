@@ -27,6 +27,109 @@
 (function () {
     'use strict';
 
+    /* ---------------- i18n: UI-Sprache = Editor-Sprache ---------------- */
+    // Hinweis: for_chars_symbols_locale steuert nur den Anführungszeichen-Stil
+    // (Typografie), nicht die Sprache der Oberfläche.
+
+    function getLang(editor) {
+        var lang = '';
+        try { lang = editor && editor.options ? editor.options.get('language') : ''; } catch (_e) {}
+        return /^de/i.test(String(lang || document.documentElement.lang || 'de')) ? 'de' : 'en';
+    }
+    function t(lang, de, en) { return lang === 'de' ? de : en; }
+    function tr(editor, de, en) { return t(getLang(editor), de, en); }
+
+    // Englische Namen für Zeichen, Gruppen, Flaggen und Länder (Schlüssel = deutscher Name).
+    // Fehlt ein Eintrag, ist der Name in beiden Sprachen gleich.
+    var NAMES_EN = {
+        // Gruppen
+        'Währung': 'Currency', 'Mathematik': 'Math', 'Pfeile': 'Arrows', 'Typografie': 'Typography',
+        'Anführungszeichen': 'Quotation marks', 'Unsichtbar / Steuerzeichen': 'Invisible / control characters',
+        'Griechisch': 'Greek', 'Gesten': 'Gestures', 'Menschen': 'People', 'Tiere': 'Animals',
+        'Essen': 'Food & drink', 'Reisen': 'Travel', 'Objekte': 'Objects', 'Symbole': 'Symbols', 'Flaggen': 'Flags',
+        // Währung
+        'US-Dollar': 'US dollar', 'Pfund': 'Pound', 'Schekel': 'Shekel', 'Hrywnja': 'Hryvnia',
+        'Rupie': 'Rupee', 'Rubel': 'Ruble', 'Gulden': 'Guilder',
+        // Mathematik
+        'Plus/Minus': 'Plus/minus', 'Mal': 'Multiplication', 'Geteilt': 'Division', 'Gleich': 'Equals',
+        'Ungleich': 'Not equal', 'Ungefähr': 'Approximately', 'Identisch': 'Identical',
+        'Kleiner-gleich': 'Less than or equal', 'Größer-gleich': 'Greater than or equal',
+        'Unendlich': 'Infinity', 'Wurzel': 'Square root', 'Summe': 'Sum', 'Produkt': 'Product',
+        'Partielle Ableitung': 'Partial derivative', 'Mikro': 'Micro', 'Grad': 'Degree',
+        'Minute / Prime': 'Minute / prime', 'Sekunde / Doppelprime': 'Second / double prime',
+        'Promille': 'Per mille', 'Ein Viertel': 'One quarter', 'Ein Halb': 'One half',
+        'Drei Viertel': 'Three quarters', 'Hoch 1': 'Superscript 1', 'Hoch 2': 'Superscript 2', 'Hoch 3': 'Superscript 3',
+        // Pfeile
+        'Pfeil links': 'Left arrow', 'Pfeil rechts': 'Right arrow', 'Pfeil oben': 'Up arrow', 'Pfeil unten': 'Down arrow',
+        'Pfeil links/rechts': 'Left-right arrow', 'Pfeil oben/unten': 'Up-down arrow',
+        'Doppelpfeil links': 'Double left arrow', 'Doppelpfeil rechts': 'Double right arrow',
+        'Doppelpfeil oben': 'Double up arrow', 'Doppelpfeil unten': 'Double down arrow',
+        'Doppelpfeil links/rechts': 'Double left-right arrow',
+        'Zurück': 'Return', 'Vorwärts': 'Forward', 'Wiederholen': 'Redo', 'Rückgängig': 'Undo',
+        'Pfeil rechts (fett)': 'Right arrow (bold)', 'Pfeil rechts (schmal)': 'Right arrow (narrow)',
+        // Typografie
+        'Halbgeviertstrich (en-dash)': 'En dash', 'Geviertstrich (em-dash)': 'Em dash',
+        'Auslassungspunkte': 'Ellipsis', 'Mittelpunkt': 'Middle dot', 'Hinweis': 'Reference mark',
+        'Ausrufezeichen invers': 'Inverted exclamation mark', 'Fragezeichen invers': 'Inverted question mark',
+        'Paragraph': 'Section sign', 'Absatz': 'Pilcrow (paragraph)', 'Double Dagger': 'Double dagger',
+        'Nummer': 'Numero sign', 'Produced': 'Sound recording copyright',
+        // Anführungszeichen
+        'DE Anführung unten': 'German opening quote (low)', 'DE Anführung oben': 'German closing quote',
+        'DE Halbanführung unten': 'German single opening quote (low)', 'DE Halbanführung oben': 'German single closing quote',
+        'FR Guillemet links': 'French guillemet left', 'FR Guillemet rechts': 'French guillemet right',
+        'FR Guillemet einfach links': 'French single guillemet left', 'FR Guillemet einfach rechts': 'French single guillemet right',
+        'EN Anführung links': 'English opening quote', 'EN Anführung rechts': 'English closing quote',
+        'EN Halbanführung links': 'English single opening quote', 'EN Halbanführung rechts': 'English single closing quote / apostrophe',
+        'Gerade doppelt': 'Straight double quote', 'Gerade einfach': 'Straight single quote',
+        // Unsichtbar / Steuerzeichen
+        'Geschütztes Leerzeichen (nbsp)': 'Non-breaking space (nbsp)',
+        'Schmales Leerzeichen (thinsp)': 'Thin space (thinsp)',
+        'Schmales geschütztes Leerzeichen (nnbsp)': 'Narrow non-breaking space (nnbsp)',
+        'Weiches Trennzeichen (shy)': 'Soft hyphen (shy)',
+        'Nullbreites Leerzeichen (zwsp)': 'Zero-width space (zwsp)',
+        'Left-to-right Mark': 'Left-to-right mark', 'Right-to-left Mark': 'Right-to-left mark',
+        // Griechisch
+        'omikron': 'omicron', 'ypsilon': 'upsilon',
+        // Emoji
+        'thumbs_up daumen hoch': 'thumbs_up', 'thumbs_down daumen runter': 'thumbs_down',
+        'deutschland': 'germany', 'österreich': 'austria', 'schweiz': 'switzerland', 'frankreich': 'france',
+        'italien': 'italy', 'spanien': 'spain', 'niederlande': 'netherlands', 'belgien': 'belgium',
+        'polen': 'poland', 'tschechien': 'czechia', 'ungarn': 'hungary', 'dänemark': 'denmark',
+        'schweden': 'sweden', 'norwegen': 'norway', 'finnland': 'finland', 'island': 'iceland',
+        'irland': 'ireland', 'griechenland': 'greece', 'türkei': 'turkey', 'indien': 'india',
+        'brasilien': 'brazil', 'kanada': 'canada', 'australien': 'australia', 'mexiko': 'mexico',
+        'weiße_flagge': 'white_flag', 'schwarze_flagge': 'black_flag', 'regenbogen': 'rainbow', 'pirat': 'pirate',
+        // Länder (Telefonnummern)
+        'Deutschland': 'Germany', 'Österreich': 'Austria', 'Schweiz': 'Switzerland', 'Frankreich': 'France',
+        'Italien': 'Italy', 'Spanien': 'Spain', 'Niederlande': 'Netherlands', 'Belgien': 'Belgium',
+        'Luxemburg': 'Luxembourg', 'Dänemark': 'Denmark', 'Schweden': 'Sweden', 'Norwegen': 'Norway',
+        'Finnland': 'Finland', 'Polen': 'Poland', 'Tschechien': 'Czechia', 'Slowakei': 'Slovakia',
+        'Ungarn': 'Hungary', 'Griechenland': 'Greece', 'Irland': 'Ireland',
+        'Großbritannien': 'United Kingdom', 'USA/Kanada': 'USA/Canada'
+    };
+    // Rückwärts-Tabelle, damit gespeicherte Favoriten/Zuletzt-Einträge (Label in der
+    // Sprache zum Zeitpunkt des Speicherns) in der aktuellen Sprache erscheinen.
+    var NAMES_DE = {};
+    Object.keys(NAMES_EN).forEach(function (k) {
+        if (!hasOwn(NAMES_DE, NAMES_EN[k])) { NAMES_DE[NAMES_EN[k]] = k; }
+    });
+
+    function hasOwn(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+    // Name (deutsch oder englisch) in der UI-Sprache anzeigen.
+    function localName(lang, name) {
+        name = String(name == null ? '' : name);
+        if (lang === 'de') {
+            return hasOwn(NAMES_EN, name) ? name : (hasOwn(NAMES_DE, name) ? NAMES_DE[name] : name);
+        }
+        return hasOwn(NAMES_EN, name) ? NAMES_EN[name] : name;
+    }
+
+    // Suchbegriffe: deutscher und englischer Name.
+    function searchTerms(name) {
+        return localName('de', name) + ' ' + localName('en', name);
+    }
+
     /* ---------------- Daten: Sonderzeichen ---------------- */
 
     var CHAR_GROUPS = [
@@ -281,6 +384,20 @@
         { id: 'find_wrong',   label: 'Typografische „Sünden" im Editor visuell markieren' }
     ];
 
+    var HELPER_ACTIONS_EN = {
+        quotes_de:    'Wrap selection in „German quotation marks“',
+        quotes_dech:  'Wrap selection in «Swiss quotation marks»',
+        quotes_en:    'Wrap selection in “English quotation marks”',
+        quotes_fr:    'Wrap selection in « French quotation marks »',
+        normalize:    'Normalize typography (dashes, ellipsis, quotes, ...)',
+        dash_numbers: 'Hyphens in number ranges → en dash (1990-2000 → 1990–2000)',
+        nbsp_units:   'Insert non-breaking space before units (5 kg → 5 kg)',
+        softhyphen:   'Suggest soft hyphens in long words',
+        phone_intl:   'Phone number(s) → international (E.164, +49 …)',
+        phone_nat:    'Phone number(s) → national (0 …)',
+        find_wrong:   'Highlight typographic “sins” in the editor'
+    };
+
     /* ---------------- Storage: Favoriten + Recent ---------------- */
 
     var LS_FAV = 'forCharsSymbols.favs';
@@ -393,16 +510,16 @@
         });
     }
 
-    function highlightWrongTypography(body) {
+    function highlightWrongTypography(body, lang) {
         if (!body) { return 0; }
         var html = body.innerHTML;
         var count = 0;
         var patterns = [
-            { re: /(?<!class="[^"]*fcs-warn[^"]*")"[^"<>]{1,200}?"/g, msg: 'Gerade "Anführungszeichen"' },
-            { re: /'[^'<>\n]{1,80}'/g, msg: "Gerade 'Halbanführungszeichen'" },
-            { re: /\.{3}/g, msg: 'Dreipunkt statt Ellipse' },
-            { re: /--/g, msg: 'Doppelter Bindestrich statt Gedankenstrich' },
-            { re: / {2,}/g, msg: 'Doppelte Leerzeichen' }
+            { re: /(?<!class="[^"]*fcs-warn[^"]*")"[^"<>]{1,200}?"/g, msg: t(lang, 'Gerade "Anführungszeichen"', 'Straight "quotation marks"') },
+            { re: /'[^'<>\n]{1,80}'/g, msg: t(lang, "Gerade 'Halbanführungszeichen'", "Straight 'single quotation marks'") },
+            { re: /\.{3}/g, msg: t(lang, 'Dreipunkt statt Ellipse', 'Three dots instead of ellipsis') },
+            { re: /--/g, msg: t(lang, 'Doppelter Bindestrich statt Gedankenstrich', 'Double hyphen instead of dash') },
+            { re: / {2,}/g, msg: t(lang, 'Doppelte Leerzeichen', 'Double spaces') }
         ];
         // Primitive Ersetzung – wir kapseln passende Textpassagen in <span class="fcs-warn">.
         // Achtung: Das passiert im Dom des Editors (Save würde die Spans mitnehmen), deshalb
@@ -428,7 +545,7 @@
             .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#039;');
     }
 
-    function cellHtml(kind, rawValue, label, extra) {
+    function cellHtml(kind, rawValue, label, extra, lang) {
         extra = extra || {};
         var display = extra.invisible ? (extra.glyph || '\u2423') : esc(rawValue);
         var title = esc(label + ' · U+' + rawValue.codePointAt(0).toString(16).toUpperCase());
@@ -437,13 +554,14 @@
             +   ' data-fcs-insert="' + esc(rawValue) + '"'
             +   ' data-fcs-kind="' + esc(kind) + '"'
             +   ' data-fcs-label="' + esc(label) + '"'
+            +   ' data-fcs-terms="' + esc(searchTerms(label)) + '"'
             +   (extra.invisible ? ' data-fcs-invisible="1"' : '')
             +   (extra.hint ? ' data-fcs-hint="' + esc(extra.hint) + '"' : '')
             + '>'
             +   '<span class="fcs-glyph' + (extra.invisible ? ' fcs-glyph--invisible' : '') + '" aria-hidden="true">' + display + '</span>'
             +   '<span class="fcs-name">' + esc(label) + '</span>'
             + '</button>'
-            + '<button type="button" class="fcs-fav" aria-label="Favorit umschalten"'
+            + '<button type="button" class="fcs-fav" aria-label="' + esc(t(lang, 'Favorit umschalten', 'Toggle favorite')) + '"'
             +   ' data-fcs-fav-toggle="1"'
             +   ' data-fcs-kind="' + esc(kind) + '"'
             +   ' data-fcs-value="' + esc(rawValue) + '"'
@@ -454,66 +572,79 @@
             + '</div>';
     }
 
-    function groupsHtml(kind, groups) {
+    function groupsHtml(kind, groups, lang) {
         var html = ''
             + '<div class="fcs-searchbar">'
-            +   '<input type="search" class="fcs-search" data-fcs-search placeholder="Suchen (Name, Zeichen, Codepoint) …" />'
+            +   '<input type="search" class="fcs-search" data-fcs-search placeholder="' + esc(t(lang, 'Suchen (Name, Zeichen, Codepoint) …', 'Search (name, character, code point) …')) + '" />'
             + '</div>';
         groups.forEach(function (g) {
-            html += '<section class="fcs-group" data-fcs-group="' + esc(g.name) + '">';
-            html += '<h4 class="fcs-group-title">' + esc(g.name) + '</h4>';
+            var gName = localName(lang, g.name);
+            html += '<section class="fcs-group" data-fcs-group="' + esc(gName) + '">';
+            html += '<h4 class="fcs-group-title">' + esc(gName) + '</h4>';
             html += '<div class="fcs-grid" role="grid">';
             g.items.forEach(function (it) {
                 var val = it[0];
-                var lbl = it[1];
+                var lbl = localName(lang, it[1]);
                 var extra = it[2] || {};
-                html += cellHtml(kind, val, lbl, extra);
+                html += cellHtml(kind, val, lbl, extra, lang);
             });
             html += '</div></section>';
         });
         return html;
     }
 
-    function charsPanelHtml() {
-        return groupsHtml('char', CHAR_GROUPS);
+    function charsPanelHtml(lang) {
+        return groupsHtml('char', CHAR_GROUPS, lang);
     }
-    function emojiPanelHtml() { return groupsHtml('emoji', EMOJI_GROUPS); }
+    function emojiPanelHtml(lang) { return groupsHtml('emoji', EMOJI_GROUPS, lang); }
 
-    function favsBlockHtml() {
+    function emptyFavsText(lang) {
+        return t(lang,
+            'Noch keine Favoriten oder zuletzt verwendeten Zeichen. Nutze den Stern ☆ neben einem Zeichen, um es als Favorit zu markieren.',
+            'No favorites or recently used characters yet. Click the star ☆ next to a character to mark it as a favorite.');
+    }
+
+    function panelLang(root) {
+        var el = root && root.closest ? root.closest('[data-fcs-lang]') : null;
+        return (el && el.getAttribute('data-fcs-lang')) || 'de';
+    }
+
+    function favsBlockHtml(lang) {
         var favs = getFavs();
         if (!favs.length) { return ''; }
         var html = '<section class="fcs-group fcs-group--pinned" data-fcs-pinned="favs">';
-        html += '<h4 class="fcs-group-title"><span class="fcs-pin-icon" aria-hidden="true">★</span> Favoriten</h4>';
+        html += '<h4 class="fcs-group-title"><span class="fcs-pin-icon" aria-hidden="true">★</span> ' + esc(t(lang, 'Favoriten', 'Favorites')) + '</h4>';
         html += '<div class="fcs-grid">';
-        favs.forEach(function (f) { html += cellHtml(f.kind, f.value, f.label, { invisible: !!f.invisible, glyph: f.glyph, hint: f.hint }); });
+        favs.forEach(function (f) { html += cellHtml(f.kind, f.value, localName(lang, f.label), { invisible: !!f.invisible, glyph: f.glyph, hint: f.hint }, lang); });
         html += '</div></section>';
         return html;
     }
 
-    function recentBlockHtml() {
+    function recentBlockHtml(lang) {
         var recent = getRecent();
         if (!recent.length) { return ''; }
         var html = '<section class="fcs-group fcs-group--pinned" data-fcs-pinned="recent">';
-        html += '<h4 class="fcs-group-title"><span class="fcs-pin-icon" aria-hidden="true">⏱</span> Zuletzt verwendet</h4>';
+        html += '<h4 class="fcs-group-title"><span class="fcs-pin-icon" aria-hidden="true">⏱</span> ' + esc(t(lang, 'Zuletzt verwendet', 'Recently used')) + '</h4>';
         html += '<div class="fcs-grid">';
-        recent.forEach(function (f) { html += cellHtml(f.kind, f.value, f.label, { invisible: !!f.invisible, glyph: f.glyph, hint: f.hint }); });
+        recent.forEach(function (f) { html += cellHtml(f.kind, f.value, localName(lang, f.label), { invisible: !!f.invisible, glyph: f.glyph, hint: f.hint }, lang); });
         html += '</div></section>';
         return html;
     }
 
-    function favsPanelHtml() {
+    function favsPanelHtml(lang) {
         var html = ''
-            + '<div data-fcs-favs-section>' + favsBlockHtml() + '</div>'
-            + '<div data-fcs-recent-section>' + recentBlockHtml() + '</div>';
+            + '<div data-fcs-favs-section>' + favsBlockHtml(lang) + '</div>'
+            + '<div data-fcs-recent-section>' + recentBlockHtml(lang) + '</div>';
         if ('' === html.replace(/<div[^>]*><\/div>/g, '').trim()) {
-            html += '<div class="fcs-empty">Noch keine Favoriten oder zuletzt verwendeten Zeichen. Nutze den Stern ☆ neben einem Zeichen, um es als Favorit zu markieren.</div>';
+            html += '<div class="fcs-empty">' + esc(emptyFavsText(lang)) + '</div>';
         }
         return html;
     }
 
     function refreshFavsAndRecent(root) {
-        root.querySelectorAll('[data-fcs-favs-section]').forEach(function (el) { el.innerHTML = favsBlockHtml(); });
-        root.querySelectorAll('[data-fcs-recent-section]').forEach(function (el) { el.innerHTML = recentBlockHtml(); });
+        var lang = panelLang(root);
+        root.querySelectorAll('[data-fcs-favs-section]').forEach(function (el) { el.innerHTML = favsBlockHtml(lang); });
+        root.querySelectorAll('[data-fcs-recent-section]').forEach(function (el) { el.innerHTML = recentBlockHtml(lang); });
         // Wenn der Favoriten-Tab sichtbar ist und leer war, Empty-State aktualisieren.
         var favPane = root.querySelector('[data-fcs-pane="favs"]');
         if (favPane) {
@@ -523,47 +654,48 @@
             if (!hasContent && !empty) {
                 var div = document.createElement('div');
                 div.className = 'fcs-empty';
-                div.textContent = 'Noch keine Favoriten oder zuletzt verwendeten Zeichen. Nutze den Stern ☆ neben einem Zeichen, um es als Favorit zu markieren.';
+                div.textContent = emptyFavsText(lang);
                 favPane.appendChild(div);
             }
         }
         refreshFavsIndicators(root);
     }
 
-    function helpersPanelHtml() {
+    function helpersPanelHtml(lang) {
         var html = '<div class="fcs-helpers">';
-        html += '<h4 class="fcs-group-title">Einfügen</h4>';
+        html += '<h4 class="fcs-group-title">' + esc(t(lang, 'Einfügen', 'Insert')) + '</h4>';
         html += '<div class="fcs-list">';
         HELPER_INSERTS.forEach(function (h) {
+            var hLabel = localName(lang, h.label);
             var display = h.invisible ? (h.glyph || '\u2423') : esc(h.value);
             html += '<div class="fcs-row">'
                 + '<button type="button" class="fcs-row-btn"'
                 + ' data-fcs-insert="' + esc(h.value) + '"'
                 + ' data-fcs-kind="helper"'
-                + ' data-fcs-label="' + esc(h.label) + '"'
+                + ' data-fcs-label="' + esc(hLabel) + '"'
                 + (h.invisible ? ' data-fcs-invisible="1"' : '')
-                + ' title="' + esc(h.label) + '">'
+                + ' title="' + esc(hLabel) + '">'
                 + '<span class="fcs-glyph' + (h.invisible ? ' fcs-glyph--invisible' : '') + '" aria-hidden="true">' + display + '</span>'
-                + '<span class="fcs-name">' + esc(h.label) + '</span>'
+                + '<span class="fcs-name">' + esc(hLabel) + '</span>'
                 + '</button>'
-                + '<button type="button" class="fcs-fav" aria-label="Favorit umschalten"'
+                + '<button type="button" class="fcs-fav" aria-label="' + esc(t(lang, 'Favorit umschalten', 'Toggle favorite')) + '"'
                 + ' data-fcs-fav-toggle="1" data-fcs-kind="helper"'
                 + ' data-fcs-value="' + esc(h.value) + '"'
-                + ' data-fcs-label="' + esc(h.label) + '"'
+                + ' data-fcs-label="' + esc(hLabel) + '"'
                 + (h.invisible ? ' data-fcs-invisible="1"' : '')
                 + '></button>'
                 + '</div>';
         });
         html += '</div>';
 
-        html += '<h4 class="fcs-group-title">Aktionen auf der Markierung</h4>';
+        html += '<h4 class="fcs-group-title">' + esc(t(lang, 'Aktionen auf der Markierung', 'Actions on the selection')) + '</h4>';
         html += '<div class="fcs-actions">';
         HELPER_ACTIONS.forEach(function (a) {
             html += '<button type="button" class="fcs-action" data-fcs-action="' + esc(a.id) + '">'
-                + esc(a.label) + '</button>';
+                + esc(t(lang, a.label, HELPER_ACTIONS_EN[a.id] || a.label)) + '</button>';
         });
         html += '</div>';
-        html += '<p class="fcs-hint">Tipp: Text im Editor markieren, dann hier auf eine Aktion klicken. Das Ergebnis ist per „Rückgängig" umkehrbar.</p>';
+        html += '<p class="fcs-hint">' + esc(t(lang, 'Tipp: Text im Editor markieren, dann hier auf eine Aktion klicken. Das Ergebnis ist per „Rückgängig" umkehrbar.', 'Tip: select text in the editor, then click an action here. The result can be reverted with “Undo”.')) + '</p>';
         html += '</div>';
         return html;
     }
@@ -858,21 +990,22 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
     }
 
     function promptCountry(editor, cb) {
+        var lang = getLang(editor);
         var options = PHONE_COUNTRIES.map(function (c) {
-            return { text: '+' + c.cc + ' – ' + c.name, value: c.cc };
+            return { text: '+' + c.cc + ' – ' + localName(lang, c.name), value: c.cc };
         });
         editor.windowManager.open({
-            title: 'Landesvorwahl wählen',
+            title: t(lang, 'Landesvorwahl wählen', 'Choose country code'),
             body: {
                 type: 'panel',
                 items: [
-                    { type: 'alertbanner', level: 'info', icon: 'info', text: 'Für diese Nummer(n) konnte keine Landesvorwahl erkannt werden. Bitte wählen:' },
-                    { type: 'selectbox', name: 'cc', label: 'Land', items: options }
+                    { type: 'alertbanner', level: 'info', icon: 'info', text: t(lang, 'Für diese Nummer(n) konnte keine Landesvorwahl erkannt werden. Bitte wählen:', 'No country code could be detected for these number(s). Please choose one:') },
+                    { type: 'selectbox', name: 'cc', label: t(lang, 'Land', 'Country'), items: options }
                 ]
             },
             buttons: [
-                { type: 'cancel', text: 'Abbrechen' },
-                { type: 'submit', text: 'Übernehmen', primary: true }
+                { type: 'cancel', text: t(lang, 'Abbrechen', 'Cancel') },
+                { type: 'submit', text: t(lang, 'Übernehmen', 'Apply'), primary: true }
             ],
             initialData: { cc: '49' },
             onSubmit: function (api) {
@@ -887,7 +1020,7 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
         var selection = editor.selection;
         var content = selection.getContent({ format: 'text' }) || '';
         if (!content) {
-            try { editor.notificationManager.open({ text: 'Kein Text markiert.', type: 'info', timeout: 2500 }); } catch (_e) {}
+            try { editor.notificationManager.open({ text: tr(editor, 'Kein Text markiert.', 'No text selected.'), type: 'info', timeout: 2500 }); } catch (_e) {}
             return;
         }
         // Default aus Editor-Param, sonst aus Locale ableiten
@@ -923,14 +1056,14 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
             case 'phone_nat':   runPhoneAction(editor, 'nat', locale); return;
             case 'find_wrong':
                 var body = editor.getBody();
-                var n = highlightWrongTypography(body);
-                editor.windowManager.alert(n + ' typografische Hinweise markiert. Rückgängig über Strg+Z.');
+                var n = highlightWrongTypography(body, getLang(editor));
+                editor.windowManager.alert(n + tr(editor, ' typografische Hinweise markiert. Rückgängig über Strg+Z.', ' typographic issue(s) highlighted. Undo with Ctrl+Z.'));
                 break;
             default: break;
         }
         if (actionId !== 'find_wrong' && !content) {
             // Leichter Hinweis statt blockierender Alert – das Panel bleibt offen.
-            try { editor.notificationManager.open({ text: 'Kein Text markiert.', type: 'info', timeout: 2500 }); } catch (_e) {}
+            try { editor.notificationManager.open({ text: tr(editor, 'Kein Text markiert.', 'No text selected.'), type: 'info', timeout: 2500 }); } catch (_e) {}
         }
     }
 
@@ -945,7 +1078,7 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
             cells.forEach(function (cell) {
                 if (!q) { cell.classList.remove('fcs-hide'); anyVisible = true; return; }
                 var btn = cell.querySelector('.fcs-btn');
-                var label = (btn.getAttribute('data-fcs-label') || '').toLowerCase();
+                var label = ((btn.getAttribute('data-fcs-label') || '') + ' ' + (btn.getAttribute('data-fcs-terms') || '')).toLowerCase();
                 var value = (btn.getAttribute('data-fcs-insert') || '').toLowerCase();
                 var cp = '';
                 try { cp = 'u+' + value.codePointAt(0).toString(16).toUpperCase(); } catch (_e) {}
@@ -975,10 +1108,10 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
     /* ---------------- Floating Panel (draggable, non-modal) ---------------- */
 
     var TABS = [
-        { id: 'favs',    title: 'Favoriten',   render: favsPanelHtml },
-        { id: 'chars',   title: 'Zeichen',     render: charsPanelHtml },
-        { id: 'emoji',   title: 'Emoji',       render: emojiPanelHtml },
-        { id: 'helpers', title: 'Typografie',  render: helpersPanelHtml }
+        { id: 'favs',    title: 'Favoriten',   titleEn: 'Favorites',   render: favsPanelHtml },
+        { id: 'chars',   title: 'Zeichen',     titleEn: 'Characters',  render: charsPanelHtml },
+        { id: 'emoji',   title: 'Emoji',       titleEn: 'Emoji',       render: emojiPanelHtml },
+        { id: 'helpers', title: 'Typografie',  titleEn: 'Typography',  render: helpersPanelHtml }
     ];
 
     // Ein Panel pro Editor (Instanzen nicht doppeln).
@@ -987,23 +1120,25 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
     function buildPanel(editor) {
         var emoji = editor.getParam('for_chars_symbols_disable_emoticons') !== true;
         var activeTabs = TABS.filter(function (t) { return emoji || t.id !== 'emoji'; });
+        var lang = getLang(editor);
         var root = document.createElement('div');
         root.className = 'fcs-panel';
         root.setAttribute('role', 'dialog');
-        root.setAttribute('aria-label', emoji ? 'Zeichen, Symbole & Emoji' : 'Zeichen & Symbole');
+        root.setAttribute('data-fcs-lang', lang);
+        root.setAttribute('aria-label', emoji ? t(lang, 'Zeichen, Symbole & Emoji', 'Characters, symbols & emoji') : t(lang, 'Zeichen & Symbole', 'Characters & symbols'));
 
         var tabsHtml = activeTabs.map(function (t, i) {
-            return '<button type="button" class="fcs-panel__tab' + (i === 0 ? ' is-active' : '') + '" data-fcs-tab="' + t.id + '">' + esc(t.title) + '</button>';
+            return '<button type="button" class="fcs-panel__tab' + (i === 0 ? ' is-active' : '') + '" data-fcs-tab="' + t.id + '">' + esc(lang === 'de' ? t.title : t.titleEn) + '</button>';
         }).join('');
 
         var panesHtml = activeTabs.map(function (t, i) {
-            return '<div class="fcs-panel__pane' + (i === 0 ? ' is-active' : '') + '" data-fcs-pane="' + t.id + '">' + t.render() + '</div>';
+            return '<div class="fcs-panel__pane' + (i === 0 ? ' is-active' : '') + '" data-fcs-pane="' + t.id + '">' + t.render(lang) + '</div>';
         }).join('');
 
         root.innerHTML = ''
             + '<div class="fcs-panel__head" data-fcs-drag>'
-            +   '<span class="fcs-panel__title">' + (emoji ? 'Zeichen, Symbole &amp; Emoji' : 'Zeichen &amp; Symbole') + '</span>'
-            +   '<button type="button" class="fcs-panel__close" data-fcs-close aria-label="Schließen">×</button>'
+            +   '<span class="fcs-panel__title">' + (emoji ? t(lang, 'Zeichen, Symbole &amp; Emoji', 'Characters, symbols &amp; emoji') : t(lang, 'Zeichen &amp; Symbole', 'Characters &amp; symbols')) + '</span>'
+            +   '<button type="button" class="fcs-panel__close" data-fcs-close aria-label="' + esc(t(lang, 'Schließen', 'Close')) + '">×</button>'
             + '</div>'
             + '<div class="fcs-panel__tabs" role="tablist">' + tabsHtml + '</div>'
             + '<div class="fcs-panel__body">' + panesHtml + '</div>';
@@ -1469,35 +1604,35 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
 
         editor.ui.registry.addButton('for_chars_symbols', {
             icon: 'insert-character',
-            tooltip: 'Zeichen, Symbole & Emoji einfügen',
+            tooltip: tr(editor, 'Zeichen, Symbole & Emoji einfügen', 'Insert characters, symbols & emoji'),
             onAction: function () { openPicker(editor); }
         });
 
         editor.ui.registry.addMenuItem('for_chars_symbols', {
             icon: 'insert-character',
-            text: 'Zeichen, Symbole & Emoji',
+            text: tr(editor, 'Zeichen, Symbole & Emoji', 'Characters, symbols & emoji'),
             onAction: function () { openPicker(editor); }
         });
 
         // Schnell-Einfüge-Menu-Items für Kontextmenü und Einfügen-Menü.
         editor.ui.registry.addMenuItem('fcs_insert_nbsp', {
-            text: 'Geschütztes Leerzeichen (nbsp)',
+            text: localName(getLang(editor), 'Geschütztes Leerzeichen (nbsp)'),
             onAction: function () { editor.insertContent('\u00A0'); }
         });
         editor.ui.registry.addMenuItem('fcs_insert_nnbsp', {
-            text: 'Schmales geschütztes Leerzeichen (nnbsp)',
+            text: localName(getLang(editor), 'Schmales geschütztes Leerzeichen (nnbsp)'),
             onAction: function () { editor.insertContent('\u202F'); }
         });
         editor.ui.registry.addMenuItem('fcs_insert_shy', {
-            text: 'Weiches Trennzeichen (shy)',
+            text: localName(getLang(editor), 'Weiches Trennzeichen (shy)'),
             onAction: function () { editor.insertContent('\u00AD'); }
         });
         editor.ui.registry.addMenuItem('fcs_insert_zwsp', {
-            text: 'Nullbreites Leerzeichen (zwsp)',
+            text: localName(getLang(editor), 'Nullbreites Leerzeichen (zwsp)'),
             onAction: function () { editor.insertContent('\u200B'); }
         });
         editor.ui.registry.addNestedMenuItem('fcs_insert_invisibles', {
-            text: 'Unsichtbare Trenner einfügen',
+            text: tr(editor, 'Unsichtbare Trenner einfügen', 'Insert invisible separators'),
             icon: 'character-count',
             getSubmenuItems: function () {
                 return 'fcs_insert_nbsp fcs_insert_nnbsp fcs_insert_shy fcs_insert_zwsp';
@@ -1507,7 +1642,7 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
         // Toggle-Button: unsichtbare Zeichen im Editor sichtbar machen.
         editor.ui.registry.addToggleButton('for_chars_symbols_invisibles', {
             icon: 'visualchars',
-            tooltip: 'Unsichtbare Zeichen (nbsp, shy, zwsp …) sichtbar machen',
+            tooltip: tr(editor, 'Unsichtbare Zeichen (nbsp, shy, zwsp …) sichtbar machen', 'Show invisible characters (nbsp, shy, zwsp …)'),
             onAction: function (api) {
                 var next = !editor.__fcsInvOn;
                 setInvisiblesState(editor, next);
@@ -1520,13 +1655,13 @@ body.rex-has-theme:not(.rex-theme-light) .fcs-empty{color:#aaa;border-color:rgba
         });
         editor.ui.registry.addMenuItem('for_chars_symbols_invisibles', {
             icon: 'visualchars',
-            text: 'Unsichtbare Zeichen anzeigen',
+            text: tr(editor, 'Unsichtbare Zeichen anzeigen', 'Show invisible characters'),
             onAction: function () { setInvisiblesState(editor, !editor.__fcsInvOn); }
         });
 
         editor.addCommand('forCharsSymbolsOpen', function () { openPicker(editor); });
         editor.addCommand('forCharsSymbolsToggleInvisibles', function () { setInvisiblesState(editor, !editor.__fcsInvOn); });
-        editor.addShortcut('meta+shift+i', 'Zeichen, Symbole & Emoji einfügen', 'forCharsSymbolsOpen');
+        editor.addShortcut('meta+shift+i', tr(editor, 'Zeichen, Symbole & Emoji einfügen', 'Insert characters, symbols & emoji'), 'forCharsSymbolsOpen');
         return {
             getMetadata: () => ({
                 name: 'FriendsOfREDAXO Characters & Symbols',

@@ -1,6 +1,14 @@
 Changelog
 =========
 
+Version 8.22.3
+--------------
+
+### Vendor
+
+* **TinyMCE 8.11.0 → 8.11.1** – Sicherheitskorrekturen: gespeichertes XSS über `iframe`-Adressen mit eingebetteter `data:`-URI behoben; Medien in `video`/`audio` umgehen `sandbox_iframes` und `convert_unsafe_embeds` nicht mehr; DOMPurify 3.5.0. Außerdem: Screenreader melden relative Links im Link-Dialog nicht mehr als ungültig; Enter mitten in einem Listenpunkt mit Unterliste löscht keinen Text mehr.
+* `for_chars_symbols`: ausgelieferte Kopie (`custom_plugins/…/dist`) mit der Laufzeitdatei abgeglichen.
+
 Version 8.22.2
 --------------
 
