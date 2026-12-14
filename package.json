@@ -6,7 +6,7 @@
   ],
   "dependencies": {
     "tinymce": "^8.11.1",
-    "tinymce-i18n": "^26.11.2"
+    "tinymce-i18n": "^26.12.7"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
