@@ -229,14 +229,14 @@ function stripOfficeOnly(html: string): string {
         if (part.startsWith('<!--')) {
             return part;
         }
-        // repeat until stable, so that blocks nested into each other are removed completely
+        // Word's <xml> blocks and Word's style blocks go, the author's own <style> elements stay.
+        // Repeated until stable, so that blocks nested into each other are removed completely.
         let previous: string;
         do {
             previous = part;
-            // only Word's style blocks go, the author's own <style> elements stay
-            part = part
-                .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, (block: string) => (/mso-style-/i.test(block) ? '' : block))
-                .replace(/<xml\b[^>]*>[\s\S]*?<\/xml>/gi, '');
+            part = part.replace(/<(style|xml)\b[^>]*>[\s\S]*?<\/\1>/gi, (block: string, tag: string) => (
+                tag.toLowerCase() === 'xml' || /mso-style-/i.test(block) ? '' : block
+            ));
         } while (part !== previous);
         return part.replace(TAG_RE, cleanOfficeTag);
     }).join('');
