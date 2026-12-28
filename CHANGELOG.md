@@ -6,7 +6,7 @@ Version 8.24.0 (unveröffentlicht)
 
 ### Neu
 
-* **cleanpaste bereinigt auch den Quellcode-Dialog:** Word-/Office-Reste (bedingte Kommentare mit `<xml>`, `<o:p>`, `Mso…`-Klassen, `mso-…`-Stile) werden jetzt auch entfernt, wenn HTML über den Quellcode-Dialog, `setContent()` oder beim Laden in den Editor kommt. Dabei verschwinden nur die Office-Reste; eigene Klassen, Stile und Kommentare bleiben stehen. Beim Einfügen gilt weiter die vollständige Bereinigung.
+* **cleanpaste bereinigt auch den Quellcode-Dialog:** Word-Reste (Words bedingte Kommentare mit `<xml>`, `<o:p>`, `Mso…`-Klassen, `mso-…`-Stile) werden jetzt auch entfernt, wenn HTML über den Quellcode-Dialog oder beim Laden in den Editor kommt. Entfernt werden nur Word-Fingerabdrücke: Outlook-Blöcke von E-Mail-HTML (`<!--[if mso]>…`, VML), eigene Klassen, Stile und Kommentare, leere Absätze des Autors und Text, der nur wie Markup aussieht, bleiben stehen. Rückgängig/Wiederholen und `insertContent()` anderer Plugins sind nicht betroffen. Beim Einfügen gilt weiter die vollständige Bereinigung.
 
 Version 8.23.0
 --------------

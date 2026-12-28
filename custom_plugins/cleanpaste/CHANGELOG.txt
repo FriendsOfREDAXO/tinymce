@@ -1,8 +1,9 @@
 Changelog for Clean Paste Plugin
 
 1.1.0 (unreleased)
-  - Office-only cleanup on BeforeSetContent (source code dialog, setContent, loaded content):
-    conditional comments, <xml>, o:/w: tags, Mso* classes and mso-* styles; own markup is kept
+  - Word-only cleanup on initial load and in the source code dialog: Word conditional comments,
+    <xml>, o:/w:/m:/st1: tags, Mso* classes and mso-* declarations. Outlook blocks (e-mail HTML),
+    own markup, comments, empty paragraphs and escaped text stay; undo/redo and insertContent are untouched
 
 1.0.0 (2026-04-22)
   - Initial release
