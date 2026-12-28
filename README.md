@@ -191,6 +191,8 @@ php bin/console tinymce:clean-office --skip=rex_meine_tabelle
 
 Vorher eine Datenbanksicherung anlegen. Geändert wird nur per `UPDATE`.
 
+Slices von Templates, die unter „Slices dieser Templates nie bereinigen“ gewählt sind (z. B. Newsletter, deren Inhalte absichtlich Outlook-Stile enthalten), bleiben immer unverändert. Das fertige Newsletter-HTML aus Template und Modulen wird ohnehin nicht gespeichert und nicht bereinigt.
+
 ### Layout Rules (Strukturoptimierung)
 
 Vier nicht-invasive Korrekturen, pro Profil aktivierbar:

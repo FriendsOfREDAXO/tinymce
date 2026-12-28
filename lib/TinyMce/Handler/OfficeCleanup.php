@@ -14,6 +14,7 @@ use Throwable;
 
 use function count;
 use function in_array;
+use function is_array;
 use function is_numeric;
 use function is_string;
 
@@ -67,9 +68,37 @@ final class OfficeCleanup
     /** true if the slice was changed (or would be, with $dryRun) */
     public static function cleanSlice(int $sliceId, bool $dryRun = false): bool
     {
+        if (self::skipsSlice($sliceId)) {
+            return false;
+        }
         $columns = array_map(static fn (int $i): string => 'value' . $i, range(1, 20));
 
         return self::cleanRow(rex::getTable('article_slice'), $columns, $sliceId, $dryRun);
+    }
+
+    /** true if the slice belongs to an article whose template is excluded in the settings (e.g. newsletters) */
+    private static function skipsSlice(int $sliceId): bool
+    {
+        $settings = rex_addon::get('tinymce')->getConfig('cleanpaste_settings', []);
+        $skip = [];
+        foreach (is_array($settings) && is_array($settings['clean_skip_templates'] ?? null) ? $settings['clean_skip_templates'] : [] as $id) {
+            if (is_numeric($id)) {
+                $skip[] = (int) $id;
+            }
+        }
+        if ([] === $skip) {
+            return false;
+        }
+        try {
+            $rows = rex_sql::factory()->getArray(
+                'SELECT a.template_id FROM ' . rex::getTable('article_slice') . ' s JOIN ' . rex::getTable('article') . ' a ON a.id = s.article_id AND a.clang_id = s.clang_id WHERE s.id = ?',
+                [$sliceId],
+            );
+        } catch (Throwable) {
+            return true;
+        }
+
+        return 1 !== count($rows) || in_array((int) $rows[0]['template_id'], $skip, true);
     }
 
     /**
