@@ -26,7 +26,7 @@ final class OfficeCleaner
     private const MARKERS = ['mso', '<o:', '<w:', '<m:', '<st1:', '<xml', 'Fragment-->', '[if', '[endif'];
 
     /** a complete start/end tag; quoted attribute values may contain ">" */
-    private const TAG = '~<(/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^\s"\'>/=]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?|\s*/)*)\s*>~';
+    private const TAG = '~<(/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^\s"\'>/=]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*)(\s*/?)>~';
 
     private const EMPTY_P = "\u{E000}tm-p\u{E000}";
 
@@ -131,8 +131,12 @@ final class OfficeCleaner
             if (str_starts_with($part, '<!--')) {
                 continue;
             }
-            $part = self::check(preg_replace('~<style\b[^>]*>(?:(?!</style>).)*?mso-style-.*?</style>~is', '', $part));
-            $part = self::check(preg_replace('~<xml\b[^>]*>.*?</xml>~is', '', $part));
+            // repeat until stable, so that blocks nested into each other are removed completely
+            do {
+                $previous = $part;
+                $part = self::check(preg_replace('~<style\b[^>]*>(?:(?!</style>).)*?mso-style-.*?</style>~is', '', $part));
+                $part = self::check(preg_replace('~<xml\b[^>]*>.*?</xml>~is', '', $part));
+            } while ($part !== $previous);
             $parts[$i] = self::check(preg_replace_callback(self::TAG, self::cleanTag(...), $part));
         }
         $html = implode('', $parts);
@@ -195,7 +199,7 @@ final class OfficeCleaner
             $m[3],
         ));
 
-        return '<' . $m[1] . $m[2] . $attributes . '>';
+        return '<' . $m[1] . $m[2] . $attributes . $m[4] . '>';
     }
 
     /**

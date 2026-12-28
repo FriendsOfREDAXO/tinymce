@@ -131,7 +131,7 @@ function stripMsOfficeMarkup(html: string): string {
 
 const OFFICE_MARKERS = /mso|<(?:o|w|m|st1):|<xml|Fragment-->|\[if|\[endif/i;
 /** complete start/end tag; quoted attribute values may contain ">" */
-const TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?|\s*\/)*)\s*>/g;
+const TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)(\s*\/?)>/g;
 const EMPTY_P = '\uE000cp-p\uE000';
 
 function hasOfficeMarkup(html: string): boolean {
@@ -180,7 +180,7 @@ function cleanOfficeStyle(style: string): string {
     }).join(';').trim();
 }
 
-function cleanOfficeTag(match: string, slash: string, name: string, attrs: string): string {
+function cleanOfficeTag(match: string, slash: string, name: string, attrs: string, close: string): string {
     // Word's namespaced tags (<o:p>, <w:sdt>, <st1:place> …); VML (v:) stays for e-mail HTML
     if (/^(?:o|w|m|st1):/i.test(name)) {
         return '';
@@ -204,7 +204,7 @@ function cleanOfficeTag(match: string, slash: string, name: string, attrs: strin
             const q = single || value.includes('"') ? "'" : '"';
             return ws + attr + eq + q + value + q;
         });
-    return '<' + slash + name + cleaned + '>';
+    return '<' + slash + name + cleaned + close + '>';
 }
 
 /**
@@ -229,10 +229,15 @@ function stripOfficeOnly(html: string): string {
         if (part.startsWith('<!--')) {
             return part;
         }
-        return part
-            .replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?mso-style-[\s\S]*?<\/style>/gi, '')
-            .replace(/<xml\b[^>]*>[\s\S]*?<\/xml>/gi, '')
-            .replace(TAG_RE, cleanOfficeTag);
+        // repeat until stable, so that blocks nested into each other are removed completely
+        let previous: string;
+        do {
+            previous = part;
+            part = part
+                .replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?mso-style-[\s\S]*?<\/style>/gi, '')
+                .replace(/<xml\b[^>]*>[\s\S]*?<\/xml>/gi, '');
+        } while (part !== previous);
+        return part.replace(TAG_RE, cleanOfficeTag);
     }).join('');
 
     html = html.replace(/<p>\s*<\/p>\s*/gi, '');
