@@ -311,7 +311,7 @@ tinymce_cleanpaste_strip_google_docs = Remove Google Docs markup
 tinymce_cleanpaste_strip_google_docs_help = Removes startFragment/endFragment comments and internal Google IDs.tinymce_cleanpaste_clean_internal_paste = Also clean internal pastes
 tinymce_cleanpaste_clean_internal_paste_help = By default, copy/paste operations inside the same editor (e.g. style-sets, snippets, coloured text) are not cleaned so those formats survive. Enable to also strip inline styles, classes etc. on editor-internal pastes according to the rules above.
 tinymce_cleanpaste_clean_on_save = Also remove Word leftovers on save
-tinymce_cleanpaste_clean_on_save_help = Removes Word leftovers (conditional comments, &lt;o:p&gt;, Mso classes, mso styles) when slices and YForm datasets are saved – also for HTML that did not come through the editor (import, API, old content). Word fingerprints only, Outlook blocks of e-mail HTML stay. Existing content: <code>php bin/console tinymce:clean-office --dry-run</code>
+tinymce_cleanpaste_clean_on_save_help = Removes Word leftovers (conditional comments, o:p tags, Mso classes, mso styles) when slices and YForm datasets are saved – also for HTML that did not come through the editor (import, API, old content). Word fingerprints only, Outlook blocks of e-mail HTML stay. Existing content: <code>php bin/console tinymce:clean-office --dry-run</code>
 tinymce_cleanpaste_clean_skip_templates = Never clean slices of these templates
 tinymce_cleanpaste_clean_skip_templates_help = For example newsletter templates whose content contains Outlook styles (mso-…) on purpose. Applies on save and to tinymce:clean-office.
 tinymce_cleanpaste_section_styles = Classes & styles
