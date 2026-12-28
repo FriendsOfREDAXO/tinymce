@@ -6,6 +6,9 @@ use FriendsOfRedaxo\TinyMce\Utils\AssetUrl;
 
 $addon = rex_addon::get('tinymce');
 
+// Word leftovers are removed when slices and YForm datasets are saved (switch in the paste settings)
+\FriendsOfRedaxo\TinyMce\Handler\OfficeCleanup::register();
+
 if (rex::isBackend() && is_object(rex::getUser())) {
     rex_perm::register('tinymce_addon[]');
     rex_perm::register('tinymce[paste_images]');

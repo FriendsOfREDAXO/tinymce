@@ -121,6 +121,132 @@ function stripMsOfficeMarkup(html: string): string {
 }
 
 /* ================================================================== */
+/*  Office-only cleanup for content that does not come from a paste    */
+/* ------------------------------------------------------------------- */
+/*  Source code dialog, setContent(), loaded content: only Office      */
+/*  leftovers are removed (conditional comments, <xml>, o:/w: tags,    */
+/*  Mso* classes, mso-* styles). Own classes, styles and ordinary      */
+/*  comments stay – the author wrote them on purpose.                  */
+/* ================================================================== */
+
+const OFFICE_MARKERS = /mso|<(?:o|w|m|st1):|<xml|Fragment-->|\[if|\[endif/i;
+/** complete start/end tag; quoted attribute values may contain ">" */
+const TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)(\s*\/?)>/g;
+const EMPTY_P = '\uE000cp-p\uE000';
+
+function hasOfficeMarkup(html: string): boolean {
+    return OFFICE_MARKERS.test(html);
+}
+
+function isWordBlock(content: string): boolean {
+    return /<xml\b|<\/?(?:o|w|m):[a-z]|mso-style-|MsoNormal/i.test(content);
+}
+
+/** Removes mso-* / tab-stops declarations; splits at ";" only outside quotes, brackets and entities. */
+function cleanOfficeStyle(style: string): string {
+    const declarations: string[] = [];
+    let current = '';
+    let depth = 0;
+    let quote = '';
+    for (let i = 0; i < style.length; i++) {
+        const ch = style[i];
+        if (ch === '&') {
+            const entity = /^&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i.exec(style.slice(i, i + 12));
+            if (entity) {
+                current += entity[0];
+                i += entity[0].length - 1;
+                continue;
+            }
+        }
+        if (quote !== '') {
+            if (ch === quote) quote = '';
+        } else if (ch === '"' || ch === "'") {
+            quote = ch;
+        } else if (ch === '(') {
+            depth++;
+        } else if (ch === ')' && depth > 0) {
+            depth--;
+        } else if (ch === ';' && depth === 0) {
+            declarations.push(current);
+            current = '';
+            continue;
+        }
+        current += ch;
+    }
+    declarations.push(current);
+    return declarations.filter((d) => {
+        const prop = (d.split(':', 1)[0] || '').trim().toLowerCase();
+        return d.trim() !== '' && !prop.startsWith('mso-') && prop !== 'tab-stops';
+    }).join(';').trim();
+}
+
+function cleanOfficeTag(match: string, slash: string, name: string, attrs: string, close: string): string {
+    // Word's namespaced tags (<o:p>, <w:sdt>, <st1:place> …); VML (v:) stays for e-mail HTML
+    if (/^(?:o|w|m|st1):/i.test(name)) {
+        return '';
+    }
+    if (slash === '/' || !/mso/i.test(attrs)) {
+        return match;
+    }
+    const cleaned = attrs.replace(/(\s+)(class|style)(\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi,
+        (a: string, ws: string, attr: string, eq: string, dq?: string, sq?: string, uq?: string) => {
+            const single = sq !== undefined && sq !== '';
+            let value = (dq ?? '') + (sq ?? '') + (uq ?? '');
+            if (!/mso/i.test(value)) {
+                return a;
+            }
+            value = attr.toLowerCase() === 'class'
+                ? value.split(/\s+/).filter((c) => c !== '' && !/^mso/i.test(c)).join(' ')
+                : cleanOfficeStyle(value);
+            if (value === '') {
+                return '';
+            }
+            const q = single || value.includes('"') ? "'" : '"';
+            return ws + attr + eq + q + value + q;
+        });
+    return '<' + slash + name + cleaned + close + '>';
+}
+
+/**
+ * Word leftovers only (mirrors builder's OfficeCleaner): Word's conditional comments, o:/w:/m:/st1: tags,
+ * Mso* classes, mso-* declarations. Outlook blocks of e-mail HTML, own classes/styles, ordinary comments,
+ * text that only looks like markup and the author's empty paragraphs stay.
+ */
+function stripOfficeOnly(html: string): string {
+    if (!hasOfficeMarkup(html)) {
+        return html;
+    }
+    const original = html;
+    html = html.replace(/<p>(\s*)<\/p>/gi, EMPTY_P + '$1' + EMPTY_P);
+    html = html.replace(/<!--\s*\[if[^\]]*\]>([\s\S]*?)<!\[endif\]\s*-->/gi, (m: string, inner: string) => (isWordBlock(inner) ? '' : m));
+    html = html
+        .replace(/<!\[if\s+!support[a-z]+\]>[\s\S]*?<!\[endif\]>/gi, '')
+        .replace(/<!--\s*\[if\s+!support[a-z]+\]\s*-->([\s\S]*?)<!--\s*\[endif\]\s*-->/gi, '$1')
+        .replace(/<!--\s*\[if\s+!support[a-z]+\]\s*-->/gi, '')
+        .replace(/<!--\s*(?:Start|End)Fragment\s*-->/gi, '');
+
+    html = html.split(/(<!--[\s\S]*?-->)/).map((part) => {
+        if (part.startsWith('<!--')) {
+            return part;
+        }
+        // Word's <xml> blocks and Word's style blocks go, the author's own <style> elements stay.
+        // Repeated until stable, so that blocks nested into each other are removed completely.
+        let previous: string;
+        do {
+            previous = part;
+            part = part.replace(/<(style|xml)\b[^>]*>[\s\S]*?<\/\1>/gi, (block: string, tag: string) => (
+                tag.toLowerCase() === 'xml' || /mso-style-/i.test(block) ? '' : block
+            ));
+        } while (part !== previous);
+        return part.replace(TAG_RE, cleanOfficeTag);
+    }).join('');
+
+    html = html.replace(/<p>\s*<\/p>\s*/gi, '');
+    html = html.split(EMPTY_P + '').reduce((acc, piece, idx) => acc + (idx === 0 ? '' : (idx % 2 === 1 ? '<p>' : '</p>')) + piece, '');
+    return html === original ? original : html;
+}
+
+/* ================================================================== */
 /*  Google Docs string-level cleanup                                   */
 /* ================================================================== */
 
@@ -388,6 +514,33 @@ const Plugin = (): void => {
             const merged = new Set<string>([...config.preserve_classes, ...styleSetClasses]);
             config.preserve_classes = Array.from(merged);
         }
+
+        // Content loaded into the editor and the source code dialog: Word leftovers only.
+        // TinyMCE 8 marks the initial load (initial/load) but not the code dialog, so the dialog is
+        // recognised by its command. Pastes (PastePreProcess below), undo/redo levels (format raw)
+        // and other setContent/insertContent calls are left alone.
+        let codeDialogOpen = false;
+        editor.on('ExecCommand', (e: { command?: string }) => {
+            if (e.command === 'mceCodeEditor') {
+                codeDialogOpen = true;
+            }
+        });
+        editor.on('CloseWindow', () => {
+            window.setTimeout(() => {
+                codeDialogOpen = false;
+            }, 0);
+        });
+        editor.on('BeforeSetContent', (e: { content?: string; paste?: boolean; initial?: boolean; load?: boolean; source_view?: boolean; format?: string; selection?: boolean }) => {
+            if (!config.strip_ms_office || e.paste || e.selection || e.format === 'raw') {
+                return;
+            }
+            if (!(e.initial || e.load || e.source_view || codeDialogOpen)) {
+                return;
+            }
+            if (typeof e.content === 'string' && e.content !== '') {
+                e.content = stripOfficeOnly(e.content);
+            }
+        });
 
         editor.on('PastePreProcess', (e: { content: string; internal?: boolean }) => {
             // Skip cleanup for internal pastes (cut/copy/paste inside the same editor)

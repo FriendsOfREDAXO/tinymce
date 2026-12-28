@@ -27,6 +27,11 @@ if ($send) {
             array_map('trim', explode("\n", rex_request::request('allowed_tags', 'string', '')))
         )),
         'clean_internal_paste'   => (bool) rex_request::request('clean_internal_paste', 'boolean', false),
+        'clean_on_save'          => (bool) rex_request::request('clean_on_save', 'boolean', false),
+        'clean_skip_templates'   => array_values(array_unique(array_filter(
+            array_map('intval', rex_request::request('clean_skip_templates', 'array', [])),
+            static fn (int $id): bool => $id > 0,
+        ))),
     ];
     $addon->setConfig('cleanpaste_settings', $settings);
 
@@ -52,7 +57,9 @@ if ($send) {
  *   max_br: int,
  *   max_empty_paragraphs: int,
  *   allowed_tags: list<string>,
- *   clean_internal_paste: bool
+ *   clean_internal_paste: bool,
+ *   clean_on_save?: bool,
+ *   clean_skip_templates?: list<int>
  * } $cfg */
 $cfg = $addon->getConfig('cleanpaste_settings', [
     'strip_ms_office'        => true,
@@ -67,7 +74,11 @@ $cfg = $addon->getConfig('cleanpaste_settings', [
     'max_empty_paragraphs'   => 2,
     'allowed_tags'           => [],
     'clean_internal_paste'   => false,
+    'clean_on_save'          => true,
 ]);
+$cfg['clean_on_save'] = (bool) ($cfg['clean_on_save'] ?? true);
+$cfg['clean_skip_templates'] = array_map('intval', (array) ($cfg['clean_skip_templates'] ?? []));
+$templates = rex_sql::factory()->getArray('SELECT id, name FROM ' . rex::getTable('template') . ' ORDER BY name');
 
 echo $message;
 
@@ -120,6 +131,33 @@ $formUrl = rex_url::currentBackendPage([], false);
                                 </label>
                             </div>
                             <p class="help-block"><?= $addon->i18n('cleanpaste_clean_internal_paste_help') ?></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="clean_on_save" value="1"
+                                        <?= $cfg['clean_on_save'] ? 'checked' : '' ?>>
+                                    <?= $addon->i18n('cleanpaste_clean_on_save') ?>
+                                </label>
+                            </div>
+                            <p class="help-block"><?= $addon->i18n('cleanpaste_clean_on_save_help') ?></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="form-group">
+                            <label for="tinymce-clean-skip-templates"><?= $addon->i18n('cleanpaste_clean_skip_templates') ?></label>
+                            <select class="form-control selectpicker" id="tinymce-clean-skip-templates" name="clean_skip_templates[]" multiple data-live-search="true" data-none-selected-text="–">
+                                <?php foreach ($templates as $template): ?>
+                                    <option value="<?= (int) $template['id'] ?>"<?= in_array((int) $template['id'], $cfg['clean_skip_templates'], true) ? ' selected' : '' ?>><?= rex_escape((string) $template['name']) ?> [<?= (int) $template['id'] ?>]</option>
+                                <?php endforeach ?>
+                            </select>
+                            <p class="help-block"><?= $addon->i18n('cleanpaste_clean_skip_templates_help') ?></p>
                         </div>
                     </div>
                 </div>

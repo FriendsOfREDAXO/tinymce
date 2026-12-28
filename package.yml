@@ -1,6 +1,6 @@
 package: tinymce
 
-version: '8.23.0'
+version: '8.24.0'
 author: Friends Of REDAXO
 supportpage: https://github.com/FriendsOfREDAXO/tinymce/issues
 
@@ -10,6 +10,9 @@ default_config:
         paste_images_enabled: false
         upload_default_category: -1
         upload_media_manager_type: ''
+
+console_commands:
+    tinymce:clean-office: FriendsOfRedaxo\TinyMce\Command\CleanOffice
 
 page:
     title: 'translate:title'

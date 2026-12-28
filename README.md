@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/FriendsOfREDAXO/tinymce/assets/banner.png" alt="TinyMCE 8 für REDAXO – mit Profilen, eigenen Plugins und sauberem Einfügen aus Word und Google Docs">
+</p>
+
 # TinyMCE 8 für REDAXO
 
 Bringt den [TinyMCE 8](https://www.tiny.cloud/) als WYSIWYG-Editor in REDAXO – mit einer offen lizenzierten Plugin-Familie, die viele Funktionen abdeckt, für die sonst kommerzielle TinyMCE-Premium-Pakete oder das CKEditor-5-Ökosystem nötig wären.
@@ -179,6 +183,23 @@ Zentrale Konfiguration unter **TinyMCE → Paste-Einstellungen**. Erlaubt:
 - Tag-/Klassen-/Style-/ID-/`data-*`-Whitelists (auch Regex, z. B. `^uk-.*`)
 - Cleanup-Stufen: BR-Reduktion, Leer-Paragraph-Entfernung, Office-/Word-Strip, DOM-Cleanup
 - Schutz interner FOR-Markup-Konventionen (immer behalten: `for-*`-Klassen, `data-for-*`-Attribute, `media`-Klasse)
+
+**Word-Reste auch außerhalb des Einfügens:** Mit „MS Office bereinigen“ entfernt `cleanpaste` Word-Fingerabdrücke (bedingte Kommentare mit `<xml>`, `<o:p>`, `Mso…`-Klassen, `mso-…`-Stile) auch beim Laden in den Editor und im Quellcode-Dialog. Outlook-Blöcke aus E-Mail-HTML, eigene Klassen und Stile bleiben stehen.
+
+Beim Speichern von Slices und YForm-Datensätzen bereinigt das AddOn dieselben Reste in der Datenbank (Option „Beim Speichern bereinigen“, Standard an). Für vorhandene Inhalte:
+
+```bash
+php bin/console tinymce:clean-office --dry-run          # zeigt, was sich ändern würde
+php bin/console tinymce:clean-office --skip=rex_meine_tabelle
+```
+
+Vorher eine Datenbanksicherung anlegen. Geändert wird nur per `UPDATE`.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/FriendsOfREDAXO/tinymce/assets/word-bereinigung.png" alt="Paste-Einstellungen: Option „Word-Reste auch beim Speichern entfernen“ und Auswahl „Slices dieser Templates nie bereinigen“ mit einem Newsletter-Template" width="720">
+</p>
+
+Slices von Templates, die unter „Slices dieser Templates nie bereinigen“ gewählt sind (z. B. Newsletter, deren Inhalte absichtlich Outlook-Stile enthalten), bleiben immer unverändert. Das fertige Newsletter-HTML aus Template und Modulen wird ohnehin nicht gespeichert und nicht bereinigt.
 
 ### Layout Rules (Strukturoptimierung)
 
