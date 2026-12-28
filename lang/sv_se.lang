@@ -316,7 +316,7 @@ tinymce_cleanpaste_strip_google_docs_help = Tar bort startFragment/endFragment-k
 tinymce_cleanpaste_clean_internal_paste = Rensa även interna klistringar
 tinymce_cleanpaste_clean_internal_paste_help = Som standard rensas inte kopiera/klistra in inom samma editor (t.ex. style-sets, snippets, färgad text) så att dessa format behålls. Aktivera för att även ta bort inline-stilar, klasser m.m. vid interna klistringar enligt reglerna ovan.
 tinymce_cleanpaste_clean_on_save = Ta även bort Word-rester vid sparande
-tinymce_cleanpaste_clean_on_save_help = Tar bort Word-rester (villkorliga kommentarer, o:p tags, Mso-klasser, mso-stilar) när slices och YForm-poster sparas – även för HTML som inte kom via editorn. Befintligt innehåll: <code>php bin/console tinymce:clean-office --dry-run</code>
+tinymce_cleanpaste_clean_on_save_help = Tar bort Word-rester (villkorliga kommentarer, o:p-taggar, Mso-klasser, mso-stilar) när slices och YForm-poster sparas – även för HTML som inte kom via editorn. Befintligt innehåll: <code>php bin/console tinymce:clean-office --dry-run</code>
 tinymce_cleanpaste_clean_skip_templates = Rensa aldrig block i dessa mallar
 tinymce_cleanpaste_clean_skip_templates_help = Till exempel nyhetsbrevsmallar vars innehåll avsiktligt innehåller Outlook-stilar (mso-…). Gäller vid sparande och för tinymce:clean-office.
 
