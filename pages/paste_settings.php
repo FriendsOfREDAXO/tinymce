@@ -27,6 +27,7 @@ if ($send) {
             array_map('trim', explode("\n", rex_request::request('allowed_tags', 'string', '')))
         )),
         'clean_internal_paste'   => (bool) rex_request::request('clean_internal_paste', 'boolean', false),
+        'clean_on_save'          => (bool) rex_request::request('clean_on_save', 'boolean', false),
     ];
     $addon->setConfig('cleanpaste_settings', $settings);
 
@@ -52,7 +53,8 @@ if ($send) {
  *   max_br: int,
  *   max_empty_paragraphs: int,
  *   allowed_tags: list<string>,
- *   clean_internal_paste: bool
+ *   clean_internal_paste: bool,
+ *   clean_on_save?: bool
  * } $cfg */
 $cfg = $addon->getConfig('cleanpaste_settings', [
     'strip_ms_office'        => true,
@@ -67,7 +69,9 @@ $cfg = $addon->getConfig('cleanpaste_settings', [
     'max_empty_paragraphs'   => 2,
     'allowed_tags'           => [],
     'clean_internal_paste'   => false,
+    'clean_on_save'          => true,
 ]);
+$cfg['clean_on_save'] = (bool) ($cfg['clean_on_save'] ?? true);
 
 echo $message;
 
@@ -120,6 +124,20 @@ $formUrl = rex_url::currentBackendPage([], false);
                                 </label>
                             </div>
                             <p class="help-block"><?= $addon->i18n('cleanpaste_clean_internal_paste_help') ?></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="form-group">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" name="clean_on_save" value="1"
+                                        <?= $cfg['clean_on_save'] ? 'checked' : '' ?>>
+                                    <?= $addon->i18n('cleanpaste_clean_on_save') ?>
+                                </label>
+                            </div>
+                            <p class="help-block"><?= $addon->i18n('cleanpaste_clean_on_save_help') ?></p>
                         </div>
                     </div>
                 </div>

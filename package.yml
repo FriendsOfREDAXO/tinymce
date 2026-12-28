@@ -11,6 +11,9 @@ default_config:
         upload_default_category: -1
         upload_media_manager_type: ''
 
+console_commands:
+    tinymce:clean-office: FriendsOfRedaxo\TinyMce\Command\CleanOffice
+
 page:
     title: 'translate:title'
     perm: admin
