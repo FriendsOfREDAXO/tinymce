@@ -1,6 +1,6 @@
 {
   "name": "cleanpaste",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Automatically cleans pasted content from MS Office, Google Docs and other external sources",
   "scripts": {
     "build": "node build.js && pnpm build-copy",

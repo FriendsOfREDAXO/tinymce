@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Version 8.24.0 (unveröffentlicht)
+--------------------------------
+
+### Neu
+
+* **cleanpaste bereinigt auch den Quellcode-Dialog:** Word-/Office-Reste (bedingte Kommentare mit `<xml>`, `<o:p>`, `Mso…`-Klassen, `mso-…`-Stile) werden jetzt auch entfernt, wenn HTML über den Quellcode-Dialog, `setContent()` oder beim Laden in den Editor kommt. Dabei verschwinden nur die Office-Reste; eigene Klassen, Stile und Kommentare bleiben stehen. Beim Einfügen gilt weiter die vollständige Bereinigung.
+
 Version 8.23.0
 --------------
 

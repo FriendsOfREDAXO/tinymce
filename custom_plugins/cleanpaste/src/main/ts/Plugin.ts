@@ -121,6 +121,62 @@ function stripMsOfficeMarkup(html: string): string {
 }
 
 /* ================================================================== */
+/*  Office-only cleanup for content that does not come from a paste    */
+/* ------------------------------------------------------------------- */
+/*  Source code dialog, setContent(), loaded content: only Office      */
+/*  leftovers are removed (conditional comments, <xml>, o:/w: tags,    */
+/*  Mso* classes, mso-* styles). Own classes, styles and ordinary      */
+/*  comments stay – the author wrote them on purpose.                  */
+/* ================================================================== */
+
+const OFFICE_MARKERS = /mso|<[ovwm]:|<xml|Fragment-->|\[if|\[endif/i;
+
+function hasOfficeMarkup(html: string): boolean {
+    return OFFICE_MARKERS.test(html);
+}
+
+function stripOfficeOnly(html: string): string {
+    if (!hasOfficeMarkup(html)) {
+        return html;
+    }
+    const original = html;
+    html = html
+        // <!--[if gte mso 9]>…<![endif]-->, also "<!-- [if …" as stored by some editors
+        .replace(/<!--\s*\[if[^\]]*\]>[\s\S]*?<!\[endif\]\s*-->/gi, '')
+        // downlevel-revealed (Word's fake list bullets)
+        .replace(/<!\[if[^\]]*\]>[\s\S]*?<!\[endif\]>/gi, '')
+        .replace(/<!--\s*\[(?:if[^\]]*|endif)\]\s*-->/gi, '')
+        .replace(/<!--\s*(?:Start|End)Fragment\s*-->/gi, '')
+        .replace(/<xml\b[^>]*>[\s\S]*?<\/xml>/gi, '')
+        .replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?mso-[\s\S]*?<\/style>/gi, '')
+        .replace(/<\/?(?:o|w|v|m|st1):[a-z][^>]*>/gi, '');
+
+    // Mso* classes and mso-* declarations inside tags
+    html = html.replace(/\s(class|style)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi, (match, name: string, dq?: string, sq?: string, uq?: string) => {
+        const value = (dq ?? '') + (sq ?? '') + (uq ?? '');
+        if (!/mso/i.test(value)) {
+            return match;
+        }
+        let cleaned: string;
+        if (name.toLowerCase() === 'class') {
+            cleaned = value.split(/\s+/).filter((c) => c !== '' && !/^mso/i.test(c)).join(' ');
+        } else {
+            cleaned = value.split(';').map((r) => r.trim()).filter((r) => {
+                const prop = (r.split(':', 1)[0] || '').trim().toLowerCase();
+                return r !== '' && !prop.startsWith('mso-') && prop !== 'tab-stops';
+            }).join('; ');
+        }
+        return cleaned === '' ? '' : ' ' + name + '="' + cleaned + '"';
+    });
+
+    if (html === original) {
+        return html;
+    }
+    // paragraphs that only held Office markup
+    return html.replace(/<p>\s*<\/p>\s*/gi, '');
+}
+
+/* ================================================================== */
 /*  Google Docs string-level cleanup                                   */
 /* ================================================================== */
 
@@ -388,6 +444,14 @@ const Plugin = (): void => {
             const merged = new Set<string>([...config.preserve_classes, ...styleSetClasses]);
             config.preserve_classes = Array.from(merged);
         }
+
+        // Source code dialog and other setContent calls: remove Office leftovers only.
+        // Pastes are handled below (PastePreProcess), so skip them here.
+        editor.on('BeforeSetContent', (e: { content?: string; paste?: boolean }) => {
+            if (config.strip_ms_office && !e.paste && typeof e.content === 'string' && e.content !== '') {
+                e.content = stripOfficeOnly(e.content);
+            }
+        });
 
         editor.on('PastePreProcess', (e: { content: string; internal?: boolean }) => {
             // Skip cleanup for internal pastes (cut/copy/paste inside the same editor)

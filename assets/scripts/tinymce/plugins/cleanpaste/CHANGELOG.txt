@@ -1,5 +1,9 @@
 Changelog for Clean Paste Plugin
 
+1.1.0 (unreleased)
+  - Office-only cleanup on BeforeSetContent (source code dialog, setContent, loaded content):
+    conditional comments, <xml>, o:/w: tags, Mso* classes and mso-* styles; own markup is kept
+
 1.0.0 (2026-04-22)
   - Initial release
   - Automatic cleanup of pasted content from MS Office, Google Docs and other sources
