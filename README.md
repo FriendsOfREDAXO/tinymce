@@ -180,6 +180,17 @@ Zentrale Konfiguration unter **TinyMCE → Paste-Einstellungen**. Erlaubt:
 - Cleanup-Stufen: BR-Reduktion, Leer-Paragraph-Entfernung, Office-/Word-Strip, DOM-Cleanup
 - Schutz interner FOR-Markup-Konventionen (immer behalten: `for-*`-Klassen, `data-for-*`-Attribute, `media`-Klasse)
 
+**Word-Reste auch außerhalb des Einfügens:** Mit „MS Office bereinigen“ entfernt `cleanpaste` Word-Fingerabdrücke (bedingte Kommentare mit `<xml>`, `<o:p>`, `Mso…`-Klassen, `mso-…`-Stile) auch beim Laden in den Editor und im Quellcode-Dialog. Outlook-Blöcke aus E-Mail-HTML, eigene Klassen und Stile bleiben stehen.
+
+Beim Speichern von Slices und YForm-Datensätzen bereinigt das AddOn dieselben Reste in der Datenbank (Option „Beim Speichern bereinigen“, Standard an). Für vorhandene Inhalte:
+
+```bash
+php bin/console tinymce:clean-office --dry-run          # zeigt, was sich ändern würde
+php bin/console tinymce:clean-office --skip=rex_meine_tabelle
+```
+
+Vorher eine Datenbanksicherung anlegen. Geändert wird nur per `UPDATE`.
+
 ### Layout Rules (Strukturoptimierung)
 
 Vier nicht-invasive Korrekturen, pro Profil aktivierbar:

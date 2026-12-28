@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Version 8.24.0 (unveröffentlicht)
---------------------------------
+Version 8.24.0
+--------------
 
 ### Neu
 
