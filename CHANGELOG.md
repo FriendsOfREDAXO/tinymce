@@ -7,6 +7,8 @@ Version 8.24.0 (unveröffentlicht)
 ### Neu
 
 * **cleanpaste bereinigt auch den Quellcode-Dialog:** Word-Reste (Words bedingte Kommentare mit `<xml>`, `<o:p>`, `Mso…`-Klassen, `mso-…`-Stile) werden jetzt auch entfernt, wenn HTML über den Quellcode-Dialog oder beim Laden in den Editor kommt. Entfernt werden nur Word-Fingerabdrücke: Outlook-Blöcke von E-Mail-HTML (`<!--[if mso]>…`, VML), eigene Klassen, Stile und Kommentare, leere Absätze des Autors und Text, der nur wie Markup aussieht, bleiben stehen. Rückgängig/Wiederholen und `insertContent()` anderer Plugins sind nicht betroffen. Beim Einfügen gilt weiter die vollständige Bereinigung.
+* **Bereinigung beim Speichern:** Kommt Word-HTML an TinyMCE vorbei in die Datenbank (Import, alte Inhalte, andere Editoren), entfernt TinyMCE dieselben Word-Reste beim Speichern von Slices und YForm-Datensätzen (Textspalten, auch JSON-Inhalte wie Builder-Blöcke). Abschaltbar in den Einfügen-Einstellungen („Beim Speichern bereinigen“), aktiv nur zusammen mit „MS Office bereinigen“. Geändert wird nur per `UPDATE`.
+* **Konsolenbefehl `tinymce:clean-office`:** bereinigt vorhandene Inhalte in Slices und YForm-Tabellen. `--dry-run` zeigt nur, was sich ändern würde, `--skip=<tabelle>` lässt Tabellen aus. Vorher eine Datenbanksicherung anlegen.
 
 Version 8.23.0
 --------------
