@@ -564,6 +564,10 @@ tinymce_designer_opt_help_autoresize = Zwischen Min- und Max-Höhe.
 tinymce_designer_opt_help_height = Pixel oder z. B. <code>30em</code>
 tinymce_designer_opt_help_width = Pixel oder z. B. <code>100%</code>; leer = volle Breite
 tinymce_designer_opt_help_toolbar_mode = Wenn nicht alle Werkzeuge in eine Zeile passen
+tinymce_designer_opt_sidebar_type = Seitenleisten
+tinymce_designer_opt_sidebar_static = Im Editor
+tinymce_designer_opt_sidebar_floating = Schwebend (verschiebbar)
+tinymce_designer_opt_help_sidebar_type = Für Plugins mit eigener Seitenleiste: im Editor oder als verschiebbares Fenster über der Seite
 tinymce_designer_opt_a11y = Barrierefreiheits-Prüfung
 tinymce_designer_opt_a11y_hint = Was der Prüfer meldet. Er läuft nur auf Knopfdruck und ändert nichts von selbst.
 tinymce_designer_opt_a11y_error = Fehler

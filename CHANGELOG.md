@@ -1,6 +1,41 @@
 Changelog
 =========
 
+Version 8.23.0
+--------------
+
+### Vendor
+
+* **TinyMCE 8.11.1 → 8.12.0**, Sprachpakete 26.12.21. Für Redakteure:
+  * Das Format-Menü hat jetzt „Nummerierte Liste“ und „Aufzählung“. Mit `advlist` öffnen sie eine Auswahl der Listenstile.
+  * Wechselt man zwischen Tippen und Löschen, entsteht ein eigener Rückgängig-Schritt.
+  * Bei fehlender Breite oder Höhe hält der Bild-Dialog das Seitenverhältnis.
+  * Autoresize passt die Höhe an, wenn sich die Höhe der Werkzeugleiste ändert, etwa beim ausklappenden „…“-Bereich.
+  * CSS-Variablen in `style`-Attributen bleiben bei Enter erhalten.
+  * Der Knopf `help` erscheint nur noch, wenn das Plugin `help` geladen ist.
+  * Screenreader: Vorschläge in Adressfeldern werden als Liste angesagt, Farbregler als Schieberegler mit Wert.
+
+### Fixes
+
+* **Format-Menü ohne Beschriftung:** In Profilen mit Menüleiste stand über dem Format-Menü kein Text, nur ein kleiner Pfeil. Es heißt wieder „Format“ (übersetzt).
+
+### Neu
+
+* **Abgleich mit der freien TinyMCE-Version:** Alle 28 freien Plugins waren schon wählbar. Ergänzt wurden:
+  * das Format-Menü mit „Nummerierte Liste“, „Aufzählung“ und Sprache wie im Standard-Menü von 8.12;
+  * im Einfügen-Menü „Akkordeon“ und „Tabelle (Dialog)“;
+  * in der Werkzeugliste `tableinsertdialog` (Tabelle mit Zeilen- und Spaltenzahl per Dialog) und `save`.
+
+  Entfernt wurde der Menüeintrag `toc`, den es in der freien Version nicht mehr gibt. Dafür gibt es `for_toc`.
+* **Schwebende Seitenleisten:** Im Profil-Designer unter „Seitenleisten“ lässt sich wählen, ob Seitenleisten von Plugins im Editor stehen oder als verschiebbares Fenster über der Seite schweben (`sidebar_type: 'static'` bzw. `'floating'`). Wie Plugins das nutzen, steht in der DEVS.md.
+
+Version 8.22.4
+--------------
+
+### Vendor
+
+* TinyMCE-Sprachpakete 26.12.7.
+
 Version 8.22.3
 --------------
 

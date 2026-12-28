@@ -558,6 +558,10 @@ tinymce_designer_opt_help_autoresize = Between min and max height.
 tinymce_designer_opt_help_height = Pixels or e.g. <code>30em</code>
 tinymce_designer_opt_help_width = Pixels or e.g. <code>100%</code>; empty = full width
 tinymce_designer_opt_help_toolbar_mode = When not all tools fit in one row
+tinymce_designer_opt_sidebar_type = Sidebars
+tinymce_designer_opt_sidebar_static = Inside the editor
+tinymce_designer_opt_sidebar_floating = Floating (draggable)
+tinymce_designer_opt_help_sidebar_type = For plugins with their own sidebar: inside the editor or as a draggable panel above the page
 tinymce_designer_opt_a11y = Accessibility check
 tinymce_designer_opt_a11y_hint = What the checker reports. It only runs on demand and changes nothing by itself.
 tinymce_designer_opt_a11y_error = Errors

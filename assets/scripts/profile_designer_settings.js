@@ -179,6 +179,7 @@
             fields(
                 select('toolbar_mode', a('toolbar_mode'), [['', t('mode_default')], ["'sliding'", a('toolbar_mode_sliding')], ["'floating'", a('toolbar_mode_floating')], ["'wrap'", a('toolbar_mode_wrap')], ["'scrolling'", a('toolbar_mode_scrolling')]], t('opt_help_toolbar_mode')),
                 bool('toolbar_sticky', t('set_toolbar_sticky'), false), autohide,
+                select('sidebar_type', t('opt_sidebar_type'), [['', t('mode_default')], ["'static'", t('opt_sidebar_static')], ["'floating'", t('opt_sidebar_floating')]], t('opt_help_sidebar_type')),
                 bool('menubar', a('menubar'), true), bool('statusbar', t('set_statusbar'), true)),
             heading(t('opt_group_language')),
             fields(text('language', a('language'), '', 'de')));
