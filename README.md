@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/FriendsOfREDAXO/tinymce/assets/banner.png" alt="TinyMCE 8 für REDAXO – mit Profilen, eigenen Plugins und sauberem Einfügen aus Word und Google Docs">
+</p>
+
 # TinyMCE 8 für REDAXO
 
 Bringt den [TinyMCE 8](https://www.tiny.cloud/) als WYSIWYG-Editor in REDAXO – mit einer offen lizenzierten Plugin-Familie, die viele Funktionen abdeckt, für die sonst kommerzielle TinyMCE-Premium-Pakete oder das CKEditor-5-Ökosystem nötig wären.
@@ -190,6 +194,10 @@ php bin/console tinymce:clean-office --skip=rex_meine_tabelle
 ```
 
 Vorher eine Datenbanksicherung anlegen. Geändert wird nur per `UPDATE`.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/FriendsOfREDAXO/tinymce/assets/word-bereinigung.png" alt="Paste-Einstellungen: Option „Word-Reste auch beim Speichern entfernen“ und Auswahl „Slices dieser Templates nie bereinigen“ mit einem Newsletter-Template" width="720">
+</p>
 
 Slices von Templates, die unter „Slices dieser Templates nie bereinigen“ gewählt sind (z. B. Newsletter, deren Inhalte absichtlich Outlook-Stile enthalten), bleiben immer unverändert. Das fertige Newsletter-HTML aus Template und Modulen wird ohnehin nicht gespeichert und nicht bereinigt.
 
