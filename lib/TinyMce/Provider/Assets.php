@@ -450,13 +450,13 @@ class Assets
                     'hr', 'pagebreak', 'nonbreaking', 'insertdatetime',
                     'searchreplace', 'visualblocks', 'visualchars',
                     'fullscreen', 'preview', 'code', 'help', 'wordcount', 'visualaid',
-                    'accordion', 'restoredraft', 'snippets',
+                    'accordion', 'restoredraft', 'snippets', 'save', 'tableinsertdialog',
                 ],
                 // Default TinyMCE insert-menu items (from core plugins).
                 'menu_insert_items' => [
-                    'image', 'link', 'media', 'codesample', 'inserttable', 'charmap', 'emoticons',
+                    'image', 'link', 'media', 'codesample', 'inserttable', 'inserttabledialog', 'accordion', 'charmap', 'emoticons',
                     'cell', 'row', 'column', 'tableprops', 'tablecellprops', 'tablecellvalign',
-                    'hr', 'pagebreak', 'nonbreaking', 'anchor', 'toc', 'insertdatetime',
+                    'hr', 'pagebreak', 'nonbreaking', 'anchor', 'insertdatetime',
                 ],
                 // Custom plugin menu items (name => label). Keeps the assistant aware of
                 // menu entries registered by custom_plugins via editor.ui.registry.addMenuItem().
@@ -567,7 +567,7 @@ class Assets
                 'opt_list_style_options', 'opt_list_style_options_help', 'opt_list_number_styles', 'opt_list_bullet_styles',
                 'opt_toc_settings', 'opt_toc_hint', 'opt_layout_hint',
                 'opt_group_size', 'opt_group_bars', 'opt_group_language', 'opt_help_autoresize', 'opt_help_height',
-                'opt_help_width', 'opt_help_toolbar_mode', 'opt_a11y', 'opt_a11y_hint', 'opt_a11y_error',
+                'opt_help_width', 'opt_help_toolbar_mode', 'opt_sidebar_type', 'opt_sidebar_static', 'opt_sidebar_floating', 'opt_help_sidebar_type', 'opt_a11y', 'opt_a11y_hint', 'opt_a11y_error',
                 'opt_a11y_warn', 'opt_a11y_info', 'opt_a11y_contrast', 'opt_a11y_contrast_hint', 'opt_a11y_background',
                 'opt_a11y_color',
             ] as $key) {

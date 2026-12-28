@@ -228,6 +228,22 @@ editor.on('PreInit', () => extendElement(editor.schema, 'img', ['referrerpolicy'
 
 Kommandos, die beim Laden laufen (`init`, `SetContent`), immer mit `{ skip_focus: true }` aufrufen – `execCommand()` setzt sonst den Fokus in den Editor und die Seite springt.
 
+### Seitenleisten (`addSidebar`)
+
+Seit TinyMCE 8.12 kann eine Seitenleiste im Editor stehen oder als verschiebbares Fenster über der Seite schweben. Das steuert das Profil mit `sidebar_type: 'static'` oder `'floating'`, im Profil-Designer unter „Seitenleisten“. Geschoben wird ein schwebendes Fenster an einem Element mit dem Attribut `data-mce-floating-sidebar-handle`, meist dem Kopf der Leiste:
+
+```ts
+editor.ui.registry.addSidebar('my_panel', {
+  tooltip: 'Mein Panel',
+  icon: 'comment',
+  onShow: (api) => {
+    api.element().innerHTML = '<div class="my-panel__head" data-mce-floating-sidebar-handle>Mein Panel</div><div class="my-panel__body">…</div>';
+  },
+});
+```
+
+Fehlt das Attribut, bleibt das Fenster an seiner Stelle. Bei schwebenden Leisten gelten `sidebar_width`, `sidebar_min_width`, `sidebar_max_width` und `resizable` nicht. Beim Verschieben feuern `SidebarDragStart` und `SidebarDragEnd`.
+
 ## Build- und Asset-Pipeline
 
 Voraussetzung: `pnpm` ist installiert. Das AddOn ist ein pnpm-Workspace mit den Custom-Plugins als Sub-Pakete.

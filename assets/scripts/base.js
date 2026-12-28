@@ -870,8 +870,10 @@ function tiny_init(container) {
                         options.menu = {};
                     }
                     options.menu.format = {
-                        title: (typeof globalOpts.menu_format_title === 'string' && globalOpts.menu_format_title !== '') ? globalOpts.menu_format_title : '',
-                        items: 'bold italic underline strikethrough superscript subscript codeformat | stylesets blocks fontfamily fontsize align lineheight | forecolor backcolor | removeformat'
+                        // 'Format' übersetzt TinyMCE selbst (leerer Titel ergab ein Menü ohne Beschriftung)
+                        title: (typeof globalOpts.menu_format_title === 'string' && globalOpts.menu_format_title !== '') ? globalOpts.menu_format_title : 'Format',
+                        // wie das Standard-Format-Menü von TinyMCE 8.12, mit Style-Sets statt styles
+                        items: 'bold italic underline strikethrough superscript subscript codeformat | stylesets blocks fontfamily fontsize align lineheight | numlist bullist | forecolor backcolor | language | removeformat'
                     };
                     
                     // Add stylesets to context menu if available
