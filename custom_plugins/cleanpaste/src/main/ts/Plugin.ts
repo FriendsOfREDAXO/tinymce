@@ -233,8 +233,9 @@ function stripOfficeOnly(html: string): string {
         let previous: string;
         do {
             previous = part;
+            // only Word's style blocks go, the author's own <style> elements stay
             part = part
-                .replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?mso-style-[\s\S]*?<\/style>/gi, '')
+                .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, (block: string) => (/mso-style-/i.test(block) ? '' : block))
                 .replace(/<xml\b[^>]*>[\s\S]*?<\/xml>/gi, '');
         } while (part !== previous);
         return part.replace(TAG_RE, cleanOfficeTag);

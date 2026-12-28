@@ -134,7 +134,8 @@ final class OfficeCleaner
             // repeat until stable, so that blocks nested into each other are removed completely
             do {
                 $previous = $part;
-                $part = self::check(preg_replace('~<style\b[^>]*>(?:(?!</style>).)*?mso-style-.*?</style>~is', '', $part));
+                // only Word's style blocks go, the author's own <style> elements stay
+                $part = self::check(preg_replace_callback('~<style\b[^>]*>.*?</style>~is', static fn (array $m): string => false !== stripos($m[0], 'mso-style-') ? '' : $m[0], $part));
                 $part = self::check(preg_replace('~<xml\b[^>]*>.*?</xml>~is', '', $part));
             } while ($part !== $previous);
             $parts[$i] = self::check(preg_replace_callback(self::TAG, self::cleanTag(...), $part));
